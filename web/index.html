@@ -1,64 +1,215 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <title>Sistema de Gestión de Proyectos</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Gestión de Proyectos - Grupo 6</title>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-
   <header class="topbar">
-    <h2>Gestor de Proyectos</h2>
+    <div class="brand">
+      <h1>Gestor de Proyectos</h1>
+      <span class="badge-gh" id="ghStatus">GitHub: Sin vincular</span>
+    </div>
     <div class="controls">
-      <select id="selectOrg" onchange="cambiarOrg()">
-        <option value="">-- Sin organización --</option>
+      <select id="orgSelect" aria-label="Seleccionar organización">
+        <option value="">-- Sin organizaciones --</option>
       </select>
-      <button onclick="abrirModal('modalOrg')">+ Organización</button>
-      <button id="btnCol" class="secondary" onclick="abrirModal('modalCol')" disabled>+ Estado</button>
-      <button id="btnTarea" onclick="abrirModal('modalTarea')" disabled>+ Tarea</button>
+      <button id="btnNewOrg" class="btn primary">+ Organización</button>
+      <button id="btnNewMember" class="btn secondary" disabled>+ Miembro / Rol</button>
+      <button id="btnNewState" class="btn secondary" disabled>+ Estado</button>
+      <button id="btnNewTask" class="btn primary" disabled>+ Tarea</button>
     </div>
   </header>
 
-  <main class="container" id="workspace">
-    <div class="empty-box">
-      <h3>No hay organizaciones creadas</h3>
-      <p>Crea una organización para habilitar el tablero y las tareas.</p>
+  <nav class="tabs" id="navTabs" style="display: none;">
+    <button class="tab active" data-tab="boardView">Tablero Kanban</button>
+    <button class="tab" data-tab="teamView">Equipo y Roles (<span id="countMembers">0</span>)</button>
+    <button class="tab" data-tab="reportsView">Reportes y Burndown</button>
+    <button class="tab" data-tab="activityView">Notificaciones e Historial (<span id="countNotif">0</span>)</button>
+    <button class="tab" data-tab="githubView">Integración GitHub</button>
+  </nav>
+
+  <main id="mainContainer">
+    <div id="emptyState" class="empty-box">
+      <h2>No hay organizaciones creadas</h2>
+      <p>Haz clic en <strong>+ Organización</strong> para iniciar un espacio de trabajo aislado.</p>
     </div>
+
+    <!-- VISTA 1: TABLERO KANBAN -->
+    <section id="boardView" class="view-section" style="display: none;">
+      <div class="section-header">
+        <h2 id="boardTitle">Tablero</h2>
+        <span id="timeSummary" class="pill">Horas registradas: 0h / 0h estimadas</span>
+      </div>
+      <div id="noStatesMsg" class="empty-box" style="display: none;">
+        <p>Aún no hay estados en el flujo. Haz clic en <strong>+ Estado</strong> para crear tu primera columna.</p>
+      </div>
+      <div id="boardColumns" class="board-columns"></div>
+    </section>
+
+    <!-- VISTA 2: EQUIPO Y ROLES -->
+    <section id="teamView" class="view-section" style="display: none;">
+      <div class="section-header">
+        <h2>Miembros y Control de Roles</h2>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Correo</th>
+            <th>Rol</th>
+            <th>Permisos</th>
+          </tr>
+        </thead>
+        <tbody id="teamTableBody"></tbody>
+      </table>
+    </section>
+
+    <!-- VISTA 3: REPORTES Y BURNDOWN -->
+    <section id="reportsView" class="view-section" style="display: none;">
+      <div class="section-header">
+        <h2>Métricas de Avance y Gráfico Burndown</h2>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Tareas</span>
+          <strong id="kpiTotal">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Completadas</span>
+          <strong id="kpiDone">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Progreso General</span>
+          <strong id="kpiPercent">0%</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Tiempo Invertido</span>
+          <strong id="kpiHours">0h</strong>
+        </div>
+      </div>
+
+      <div class="burndown-box">
+        <h3>Gráfico Burndown (Trabajo Pendiente vs. Completado)</h3>
+        <canvas id="burndownCanvas" width="700" height="240"></canvas>
+      </div>
+    </section>
+
+    <!-- VISTA 4: NOTIFICACIONES E HISTORIAL -->
+    <section id="activityView" class="view-section" style="display: none;">
+      <div class="section-header">
+        <h2>Notificaciones y Registro de Actividad</h2>
+        <button id="btnMarkRead" class="btn secondary">Marcar notificaciones como leídas</button>
+      </div>
+      <div class="split-grid">
+        <div class="panel">
+          <h3>Notificaciones del Sistema</h3>
+          <ul id="notifList" class="item-list"></ul>
+        </div>
+        <div class="panel">
+          <h3>Historial de Auditoría</h3>
+          <ul id="historyList" class="item-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 5: INTEGRACIÓN GITHUB -->
+    <section id="githubView" class="view-section" style="display: none;">
+      <div class="section-header">
+        <h2>Vinculación con Repositorio GitHub</h2>
+      </div>
+      <div class="panel">
+        <form id="formGithub" class="inline-form">
+          <input type="text" id="ghRepoInput" placeholder="Ej: https://github.com/loisjejeje/proyecto-grupo-6" required />
+          <input type="text" id="ghBranchInput" placeholder="Rama (ej: main)" value="main" required />
+          <button type="submit" class="btn primary">Vincular Repositorio</button>
+        </form>
+        <div id="ghInfoBox" class="gh-info" style="display: none;">
+          <p><strong>Repositorio conectado:</strong> <a id="ghLink" href="#" target="_blank"></a></p>
+          <p><strong>Rama activa:</strong> <span id="ghActiveBranch"></span></p>
+          <p><strong>Última sincronización:</strong> <span id="ghLastSync"></span></p>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- Modal Organización -->
-  <div class="modal" id="modalOrg">
+  <!-- MODAL ORGANIZACIÓN -->
+  <div id="modalOrg" class="modal">
     <div class="modal-content">
       <h3>Nueva Organización</h3>
-      <input type="text" id="inputOrg" placeholder="Nombre de la organización">
-      <button onclick="crearOrg()">Guardar</button>
-      <button class="secondary" onclick="cerrarModal('modalOrg')">Cancelar</button>
+      <form id="formOrg">
+        <label>Nombre de la organización</label>
+        <input type="text" id="orgNameInput" placeholder="Ej: Proyecto Grupo 6" required />
+        <div class="modal-actions">
+          <button type="button" class="btn secondary" data-close="modalOrg">Cancelar</button>
+          <button type="submit" class="btn primary">Guardar</button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <!-- Modal Columna / Estado -->
-  <div class="modal" id="modalCol">
+  <!-- MODAL MIEMBRO Y ROL -->
+  <div id="modalMember" class="modal">
+    <div class="modal-content">
+      <h3>Agregar Miembro al Equipo</h3>
+      <form id="formMember">
+        <label>Nombre completo</label>
+        <input type="text" id="memberNameInput" placeholder="Ej: Luis Soto" required />
+        <label>Correo electrónico</label>
+        <input type="email" id="memberEmailInput" placeholder="luis@grupo6.com" required />
+        <label>Rol en la organización</label>
+        <select id="memberRoleInput">
+          <option value="Administrador">Administrador (Control total)</option>
+          <option value="Líder">Líder de Proyecto (Gestión de tablero y reportes)</option>
+          <option value="Colaborador">Colaborador (Ejecución y registro de horas)</option>
+        </select>
+        <div class="modal-actions">
+          <button type="button" class="btn secondary" data-close="modalMember">Cancelar</button>
+          <button type="submit" class="btn primary">Agregar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL ESTADO -->
+  <div id="modalState" class="modal">
     <div class="modal-content">
       <h3>Nuevo Estado del Flujo</h3>
-      <input type="text" id="inputCol" placeholder="Ej: Pendiente, En Proceso...">
-      <button onclick="crearColumna()">Guardar</button>
-      <button class="secondary" onclick="cerrarModal('modalCol')">Cancelar</button>
+      <form id="formState">
+        <label>Nombre de la columna</label>
+        <input type="text" id="stateNameInput" placeholder="Ej: Pendiente, En Proceso, Terminada" required />
+        <div class="modal-actions">
+          <button type="button" class="btn secondary" data-close="modalState">Cancelar</button>
+          <button type="submit" class="btn primary">Agregar</button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <!-- Modal Tarea -->
-  <div class="modal" id="modalTarea">
+  <!-- MODAL TAREA -->
+  <div id="modalTask" class="modal">
     <div class="modal-content">
       <h3>Nueva Tarea</h3>
-      <input type="text" id="inputTitulo" placeholder="Título de la tarea">
-      <input type="text" id="inputResp" placeholder="Responsable (opcional)">
-      <select id="inputPrioridad">
-        <option value="Media">Prioridad: Media</option>
-        <option value="Alta">Prioridad: Alta</option>
-        <option value="Baja">Prioridad: Baja</option>
-      </select>
-      <button onclick="crearTarea()">Crear</button>
-      <button class="secondary" onclick="cerrarModal('modalTarea')">Cancelar</button>
+      <form id="formTask">
+        <label>Título de la tarea</label>
+        <input type="text" id="taskTitleInput" placeholder="Ej: Implementar gráfico Burndown" required />
+        <label>Responsable asignado</label>
+        <select id="taskAssigneeSelect"></select>
+        <label>Prioridad</label>
+        <select id="taskPriorityInput">
+          <option value="Alta">Alta</option>
+          <option value="Media" selected>Media</option>
+          <option value="Baja">Baja</option>
+        </select>
+        <label>Horas estimadas</label>
+        <input type="number" id="taskEstHoursInput" min="1" max="100" value="4" required />
+        <div class="modal-actions">
+          <button type="button" class="btn secondary" data-close="modalTask">Cancelar</button>
+          <button type="submit" class="btn primary">Crear Tarea</button>
+        </div>
+      </form>
     </div>
   </div>
 
