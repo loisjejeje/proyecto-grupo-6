@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistema de Gestión de Proyectos - Grupo 6</title>
+  <title>Sistema de Gestión de Proyectos</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -122,8 +122,8 @@
       </div>
       <div class="panel">
         <form id="formGithub" class="inline-form">
-          <input type="text" id="ghRepoInput" placeholder="Ej: https://github.com/loisjejeje/proyecto-grupo-6" required />
-          <input type="text" id="ghBranchInput" placeholder="Rama (ej: main)" value="main" required />
+          <input type="text" id="ghRepoInput" aria-label="URL del repositorio" required />
+          <input type="text" id="ghBranchInput" aria-label="Nombre de la rama" value="main" required />
           <button type="submit" class="btn primary">Vincular Repositorio</button>
         </form>
         <div id="ghInfoBox" class="gh-info" style="display: none;">
@@ -141,7 +141,7 @@
       <h3>Nueva Organización</h3>
       <form id="formOrg">
         <label>Nombre de la organización</label>
-        <input type="text" id="orgNameInput" placeholder="Ej: Proyecto Grupo 6" required />
+        <input type="text" id="orgNameInput" required />
         <div class="modal-actions">
           <button type="button" class="btn secondary" data-close="modalOrg">Cancelar</button>
           <button type="submit" class="btn primary">Guardar</button>
@@ -156,9 +156,9 @@
       <h3>Agregar Miembro al Equipo</h3>
       <form id="formMember">
         <label>Nombre completo</label>
-        <input type="text" id="memberNameInput" placeholder="Ej: Luis Soto" required />
+        <input type="text" id="memberNameInput" required />
         <label>Correo electrónico</label>
-        <input type="email" id="memberEmailInput" placeholder="luis@grupo6.com" required />
+        <input type="email" id="memberEmailInput" required />
         <label>Rol en la organización</label>
         <select id="memberRoleInput">
           <option value="Administrador">Administrador (Control total)</option>
@@ -179,7 +179,7 @@
       <h3>Nuevo Estado del Flujo</h3>
       <form id="formState">
         <label>Nombre de la columna</label>
-        <input type="text" id="stateNameInput" placeholder="Ej: Pendiente, En Proceso, Terminada" required />
+        <input type="text" id="stateNameInput" required />
         <div class="modal-actions">
           <button type="button" class="btn secondary" data-close="modalState">Cancelar</button>
           <button type="submit" class="btn primary">Agregar</button>
@@ -194,7 +194,7 @@
       <h3>Nueva Tarea</h3>
       <form id="formTask">
         <label>Título de la tarea</label>
-        <input type="text" id="taskTitleInput" placeholder="Ej: Implementar gráfico Burndown" required />
+        <input type="text" id="taskTitleInput" required />
         <label>Responsable asignado</label>
         <select id="taskAssigneeSelect"></select>
         <label>Prioridad</label>
