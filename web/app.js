@@ -1,958 +1,332 @@
-const STORAGE_KEY = 'gestorProyectos';
+const KEY = 'gestorProyectos';
+const MAX_LOG = 200; // límite de historial/notificaciones
+const FINAL_RE = /^(terminada|completada|finalizada|hecho|done)$/i; // estados "finales"
+const PERMISOS = {
+  Administrador: 'Crear/editar proyectos, gestionar equipo, tablero y reportes',
+  Líder: 'Gestionar estados, asignar tareas y revisar reportes',
+  Colaborador: 'Mover tareas asignadas y registrar horas trabajadas'
+};
 
-// ============================================
-// 1. DATOS Y ALMACENAMIENTO
-// ============================================
+const $ = id => document.getElementById(id);
+const hoy = () => new Date().toLocaleDateString('en-CA'); // AAAA-MM-DD en hora local
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+// ===== 1. Datos =====
 function cargarDatos() {
-    try {
-        const datos = localStorage.getItem(STORAGE_KEY);
-
-        if (datos) {
-            const app = JSON.parse(datos);
-
-            if (Array.isArray(app.organizations)) {
-                app.organizations.forEach(org => {
-                    org.members ||= [];
-                    org.states ||= [];
-                    org.tasks ||= [];
-                    org.notifications ||= [];
-                    org.history ||= [];
-                    org.burndown ||= [];
-                    org.github ||= null;
-
-                    // Compatibilidad con estados anteriores
-                    org.states.forEach(state => {
-                        if (state.isDone === undefined) {
-                            state.isDone =
-                                /^(terminada|completada)$/i.test(
-                                    state.name.trim()
-                                );
-                        }
-                    });
-                });
-
-                return app;
-            }
-        }
-    } catch (error) {
-        console.error('Error al cargar los datos:', error);
+  try {
+    const app = JSON.parse(localStorage.getItem(KEY));
+    if (Array.isArray(app?.organizations)) {
+      app.organizations.forEach(o => {
+        ['members', 'states', 'tasks', 'notifications', 'history', 'burndown'].forEach(k => o[k] ||= []);
+        o.github ||= null;
+        o.states.forEach(s => { s.isDone ??= FINAL_RE.test(s.name.trim()); }); // compatibilidad
+      });
+      return app;
     }
-
-    return {
-        organizations: [],
-        activeOrgId: null
-    };
+  } catch (e) { console.error('Error al cargar:', e); }
+  return { organizations: [], activeOrgId: null };
 }
 
 const appData = cargarDatos();
 
 function guardarDatos() {
-    try {
-        localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify(appData)
-        );
-    } catch (error) {
-        console.error('Error al guardar los datos:', error);
-        alert('No se pudieron guardar los datos.');
-    }
+  try { localStorage.setItem(KEY, JSON.stringify(appData)); }
+  catch (e) { console.error('Error al guardar:', e); alert('No se pudieron guardar los datos.'); }
 }
 
-function getActiveOrg() {
-    return appData.organizations.find(
-        org => org.id === appData.activeOrgId
-    ) || null;
-}
+const getActiveOrg = () => appData.organizations.find(o => o.id === appData.activeOrgId) || null;
 
-// Evitar que los datos ingresados se interpreten como HTML
-function escaparHTML(valor) {
-    return String(valor ?? '').replace(/[&<>"']/g, caracter => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-    })[caracter]);
-}
+const tareaCompletada = (org, t) => !!org.states.find(s => s.id === t.stateId)?.isDone;
+const pendientes = org => org.tasks.filter(t => !tareaCompletada(org, t)).length;
 
-function esEstadoFinal(state) {
-    return state.isDone === true;
-}
-
-function tareaCompletada(org, task) {
-    const estado = org.states.find(
-        state => state.id === task.stateId
-    );
-
-    return estado ? esEstadoFinal(estado) : false;
-}
-
-// ============================================
-// 2. REGISTRO DE ACTIVIDAD
-// ============================================
-
+// ===== 2. Historial y burndown (se guardan en renderAll) =====
 function logEvent(org, message, notify = true) {
-    const timestamp = new Date().toLocaleString();
-
-    org.history.unshift(`[${timestamp}] ${message}`);
-
-    if (notify) {
-        org.notifications.unshift({
-            text: message,
-            time: timestamp,
-            read: false
-        });
-    }
-
-    guardarDatos();
+  const time = new Date().toLocaleString();
+  org.history.unshift(`[${time}] ${message}`);
+  if (notify) org.notifications.unshift({ text: message, time, read: false });
+  org.history.length = Math.min(org.history.length, MAX_LOG);
+  org.notifications.length = Math.min(org.notifications.length, MAX_LOG);
 }
 
-// ============================================
-// 3. REGISTRO DEL BURNDOWN
-// ============================================
-
+// Un registro por día con las tareas pendientes
 function registrarBurndown(org) {
-    if (!org) return;
-
-    const fecha = new Date().toISOString().split('T')[0];
-
-    const pendientes = org.tasks.filter(
-        task => !tareaCompletada(org, task)
-    ).length;
-
-    const registro = org.burndown.find(
-        item => item.fecha === fecha
-    );
-
-    if (registro) {
-        registro.pendientes = pendientes;
-    } else {
-        org.burndown.push({
-            fecha,
-            pendientes
-        });
-    }
-
-    org.burndown.sort(
-        (a, b) => a.fecha.localeCompare(b.fecha)
-    );
-
-    guardarDatos();
+  if (!org) return;
+  const fecha = hoy(), p = pendientes(org);
+  const reg = org.burndown.find(r => r.fecha === fecha);
+  if (reg) reg.pendientes = p;
+  else org.burndown.push({ fecha, pendientes: p });
+  org.burndown.sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
-// ============================================
-// 4. ELEMENTOS DEL DOM
-// ============================================
+// ===== 3. Elementos y modales =====
+const orgSelect = $('orgSelect'), btnNewMember = $('btnNewMember'), btnNewState = $('btnNewState'), btnNewTask = $('btnNewTask');
+const navTabs = $('navTabs'), emptyState = $('emptyState'), ghStatus = $('ghStatus');
 
-const orgSelect = document.getElementById('orgSelect');
-const btnNewOrg = document.getElementById('btnNewOrg');
-const btnNewMember = document.getElementById('btnNewMember');
-const btnNewState = document.getElementById('btnNewState');
-const btnNewTask = document.getElementById('btnNewTask');
-const navTabs = document.getElementById('navTabs');
-const emptyState = document.getElementById('emptyState');
-const ghStatus = document.getElementById('ghStatus');
+const openModal = id => $(id).classList.add('open');
+const closeModal = id => $(id).classList.remove('open');
 
-// ============================================
-// 5. MODALES
-// ============================================
-
-function openModal(id) {
-    document.getElementById(id).classList.add('open');
-}
-
-function closeModal(id) {
-    document.getElementById(id).classList.remove('open');
-}
-
-document.querySelectorAll('[data-close]').forEach(btn => {
-    btn.addEventListener('click', () => {
-        closeModal(btn.dataset.close);
-    });
-});
-
-btnNewOrg.addEventListener('click', () => {
-    openModal('modalOrg');
-});
-
-btnNewMember.addEventListener('click', () => {
-    if (getActiveOrg()) openModal('modalMember');
-});
-
-btnNewState.addEventListener('click', () => {
-    if (getActiveOrg()) openModal('modalState');
-});
-
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.close)));
+$('btnNewOrg').addEventListener('click', () => openModal('modalOrg'));
+btnNewMember.addEventListener('click', () => openModal('modalMember'));
+btnNewState.addEventListener('click', () => openModal('modalState'));
 btnNewTask.addEventListener('click', () => {
-    const org = getActiveOrg();
-
-    if (!org || org.states.length === 0) {
-        alert('Primero debes crear un estado.');
-        return;
-    }
-
-    populateAssigneeSelect();
-    openModal('modalTask');
+  const org = getActiveOrg();
+  const sel = $('taskAssigneeSelect');
+  sel.innerHTML = '';
+  if (org.members.length === 0) sel.add(new Option('Sin asignar (agrega miembros en Equipo)', 'Sin asignar'));
+  org.members.forEach(m => sel.add(new Option(`${m.name} - ${m.role}`, `${m.name} (${m.role})`)));
+  openModal('modalTask');
 });
 
-// ============================================
-// 6. PESTAÑAS
-// ============================================
+// Pestañas: solo cambia la activa y vuelve a renderizar
+document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
+  renderAll();
+}));
 
-document.querySelectorAll('.tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-        document.querySelectorAll('.tab').forEach(t => {
-            t.classList.remove('active');
-        });
-
-        tab.classList.add('active');
-
-        document.querySelectorAll('.view-section').forEach(view => {
-            view.style.display = 'none';
-        });
-
-        const vista = document.getElementById(tab.dataset.tab);
-
-        if (vista) {
-            vista.style.display = 'block';
-        }
-
-        const org = getActiveOrg();
-
-        if (org) {
-            if (tab.dataset.tab === 'reportsView') {
-                renderReports();
-            }
-
-            if (tab.dataset.tab === 'boardView') {
-                renderBoard(org);
-            }
-        }
-    });
-});
-
-// ============================================
-// 7. CREAR ORGANIZACIÓN
-// ============================================
-
-document.getElementById('formOrg').addEventListener('submit', e => {
+// ===== 4. Formularios =====
+// Maneja submit: valida org activa, ejecuta fn (false = cancelar), limpia y renderiza
+function onSubmit(formId, modalId, fn, needsOrg = true) {
+  $(formId).addEventListener('submit', e => {
     e.preventDefault();
-
-    const name = document.getElementById('orgNameInput').value.trim();
-
-    if (!name) return;
-
-    const newOrg = {
-        id: 'org_' + Date.now(),
-        name,
-        members: [],
-        states: [],
-        tasks: [],
-        notifications: [],
-        history: [],
-        github: null,
-        burndown: []
-    };
-
-    appData.organizations.push(newOrg);
-    appData.activeOrgId = newOrg.id;
-
-    logEvent(newOrg, `Organización "${name}" creada.`);
-
-    document.getElementById('formOrg').reset();
-
-    closeModal('modalOrg');
-
-    guardarDatos();
+    const org = getActiveOrg();
+    if (needsOrg && !org) return;
+    if (fn(org) === false) return;
+    $(formId).reset();
+    closeModal(modalId);
     renderAll();
+  });
+}
+
+onSubmit('formOrg', 'modalOrg', () => {
+  const name = $('orgNameInput').value.trim();
+  if (!name) return false;
+  const org = { id: 'org_' + Date.now(), name, members: [], states: [], tasks: [], notifications: [], history: [], github: null, burndown: [] };
+  appData.organizations.push(org);
+  appData.activeOrgId = org.id;
+  logEvent(org, `Organización "${name}" creada.`);
+}, false);
+
+onSubmit('formMember', 'modalMember', org => {
+  const name = $('memberNameInput').value.trim();
+  const email = $('memberEmailInput').value.trim();
+  const role = $('memberRoleInput').value;
+  if (!name || !email) return false;
+  org.members.push({ id: 'mem_' + Date.now(), name, email, role });
+  logEvent(org, `Miembro agregado: ${name} (${role}).`);
+});
+
+onSubmit('formState', 'modalState', org => {
+  const name = $('stateNameInput').value.trim();
+  if (!name) return false;
+  org.states.push({ id: 'st_' + Date.now(), name, isDone: FINAL_RE.test(name) });
+  registrarBurndown(org); // un estado final nuevo puede cambiar los pendientes
+  logEvent(org, `Columna de estado creada: "${name}".`);
+});
+
+onSubmit('formTask', 'modalTask', org => {
+  const title = $('taskTitleInput').value.trim();
+  const estHours = parseInt($('taskEstHoursInput').value, 10);
+  if (!title || !(estHours >= 1 && estHours <= 100)) return alert('Ingresa un título y horas estimadas válidas.'), false;
+  const assignee = $('taskAssigneeSelect').value;
+  org.tasks.push({
+    id: 'tsk_' + Date.now(), title, assignee,
+    priority: $('taskPriorityInput').value,
+    estHours, loggedHours: 0, stateId: org.states[0].id
+  });
+  registrarBurndown(org);
+  logEvent(org, `Tarea creada: "${title}" asignada a ${assignee}.`);
+});
+
+$('btnMarkRead').addEventListener('click', () => {
+  getActiveOrg()?.notifications.forEach(n => { n.read = true; });
+  renderAll();
+});
+
+// GitHub (sin modal, valida la URL)
+$('formGithub').addEventListener('submit', e => {
+  e.preventDefault();
+  const org = getActiveOrg();
+  if (!org) return;
+  const branch = $('ghBranchInput').value.trim();
+  let url;
+  try { url = new URL($('ghRepoInput').value.trim()); } catch { return alert('Ingresa una URL válida de GitHub.'); }
+  if (url.protocol !== 'https:' || url.hostname !== 'github.com' || !/^\/[^/]+\/[^/]+\/?$/.test(url.pathname))
+    return alert('Ingresa una URL de repositorio válida de GitHub.');
+  const clean = url.href.replace(/\/$/, '');
+  org.github = { url: clean, branch, syncedAt: new Date().toLocaleString() };
+  logEvent(org, `Repositorio GitHub vinculado (${branch}): ${clean}`);
+  renderAll();
 });
 
 orgSelect.addEventListener('change', e => {
-    appData.activeOrgId = e.target.value || null;
-
-    guardarDatos();
-    renderAll();
+  appData.activeOrgId = e.target.value || null;
+  renderAll();
 });
 
-// ============================================
-// 8. AGREGAR MIEMBROS Y ROLES
-// ============================================
-
-const PERMISSIONS_BY_ROLE = {
-    Administrador: 'Crear/editar proyectos, gestionar equipo, tablero y reportes',
-    Líder: 'Gestionar estados, asignar tareas y revisar reportes',
-    Colaborador: 'Mover tareas asignadas y registrar horas trabajadas'
-};
-
-document.getElementById('formMember').addEventListener('submit', e => {
-    e.preventDefault();
-
-    const org = getActiveOrg();
-
-    if (!org) return;
-
-    const name = document.getElementById('memberNameInput').value.trim();
-    const email = document.getElementById('memberEmailInput').value.trim();
-    const role = document.getElementById('memberRoleInput').value;
-
-    if (!name || !email) return;
-
-    org.members.push({
-        id: 'mem_' + Date.now(),
-        name,
-        email,
-        role
-    });
-
-    logEvent(org, `Miembro agregado: ${name} (${role}).`);
-
-    document.getElementById('formMember').reset();
-
-    closeModal('modalMember');
-
-    guardarDatos();
-    renderAll();
-});
-
-// ============================================
-// 9. SELECCIONAR RESPONSABLE DE TAREA
-// ============================================
-
-function populateAssigneeSelect() {
-    const org = getActiveOrg();
-    const select = document.getElementById('taskAssigneeSelect');
-
-    select.innerHTML = '';
-
-    if (!org || org.members.length === 0) {
-        const opt = document.createElement('option');
-
-        opt.value = 'Sin asignar';
-        opt.textContent = 'Sin asignar (agrega miembros en Equipo)';
-
-        select.appendChild(opt);
-        return;
-    }
-
-    org.members.forEach(member => {
-        const opt = document.createElement('option');
-
-        opt.value = `${member.name} (${member.role})`;
-        opt.textContent = `${member.name} - ${member.role}`;
-
-        select.appendChild(opt);
-    });
-}
-
-// ============================================
-// 10. CREAR ESTADOS
-// ============================================
-
-document.getElementById('formState').addEventListener('submit', e => {
-    e.preventDefault();
-
-    const org = getActiveOrg();
-
-    if (!org) return;
-
-    const name = document.getElementById('stateNameInput').value.trim();
-
-    if (!name) return;
-
-    const isDone = /^(terminada|completada)$/i.test(name);
-
-    org.states.push({
-        id: 'st_' + Date.now(),
-        name,
-        isDone
-    });
-
-    logEvent(org, `Columna de estado creada: "${name}".`);
-
-    document.getElementById('formState').reset();
-
-    closeModal('modalState');
-
-    guardarDatos();
-    renderAll();
-});
-
-// ============================================
-// 11. CREAR TAREAS
-// ============================================
-
-document.getElementById('formTask').addEventListener('submit', e => {
-    e.preventDefault();
-
-    const org = getActiveOrg();
-
-    if (!org || org.states.length === 0) {
-        alert('Primero debes crear un estado.');
-        return;
-    }
-
-    const title = document.getElementById('taskTitleInput').value.trim();
-    const assignee = document.getElementById('taskAssigneeSelect').value;
-    const priority = document.getElementById('taskPriorityInput').value;
-
-    const estHours = parseInt(
-        document.getElementById('taskEstHoursInput').value,
-        10
-    );
-
-    if (!title || !Number.isInteger(estHours) || estHours < 1 || estHours > 100) {
-        alert('Ingresa un título y horas estimadas válidas.');
-        return;
-    }
-
-    org.tasks.push({
-        id: 'tsk_' + Date.now(),
-        title,
-        assignee,
-        priority,
-        estHours,
-        loggedHours: 0,
-        stateId: org.states[0].id
-    });
-
-    registrarBurndown(org);
-
-    logEvent(org, `Tarea creada: "${title}" asignada a ${assignee}.`);
-
-    document.getElementById('formTask').reset();
-
-    closeModal('modalTask');
-
-    guardarDatos();
-    renderAll();
-});
-
-// ============================================
-// 12. MARCAR NOTIFICACIONES COMO LEÍDAS
-// ============================================
-
-document.getElementById('btnMarkRead').addEventListener('click', () => {
-    const org = getActiveOrg();
-
-    if (!org) return;
-
-    org.notifications.forEach(notification => {
-        notification.read = true;
-    });
-
-    guardarDatos();
-    renderAll();
-});
-
-// ============================================
-// 13. VINCULAR REPOSITORIO GITHUB
-// ============================================
-
-document.getElementById('formGithub').addEventListener('submit', e => {
-    e.preventDefault();
-
-    const org = getActiveOrg();
-
-    if (!org) return;
-
-    const repoUrl = document.getElementById('ghRepoInput').value.trim();
-    const branch = document.getElementById('ghBranchInput').value.trim();
-
-    if (!repoUrl || !branch) return;
-
-    let url;
-
-    try {
-        url = new URL(repoUrl);
-    } catch {
-        alert('Ingresa una URL válida de GitHub.');
-        return;
-    }
-
-    if (
-        url.protocol !== 'https:' ||
-        url.hostname !== 'github.com' ||
-        !/^\/[^/]+\/[^/]+\/?$/.test(url.pathname)
-    ) {
-        alert('Ingresa una URL de repositorio válida de GitHub.');
-        return;
-    }
-
-    const cleanUrl = url.href.replace(/\/$/, '');
-
-    org.github = {
-        url: cleanUrl,
-        branch,
-        syncedAt: new Date().toLocaleString()
-    };
-
-    logEvent(org, `Repositorio GitHub vinculado (${branch}): ${cleanUrl}`);
-
-    guardarDatos();
-    renderAll();
-});
-
-// ============================================
-// 14. RENDERIZADO GENERAL
-// ============================================
-
+// ===== 5. Renderizado =====
 function renderAll() {
-    orgSelect.innerHTML = '';
+  const orgs = appData.organizations;
+  const org = orgs.length ? (getActiveOrg() || orgs[0]) : null;
+  appData.activeOrgId = org?.id ?? null;
 
-    if (appData.organizations.length === 0) {
-        orgSelect.innerHTML = '<option value="">-- Sin organizaciones --</option>';
+  orgSelect.innerHTML = '';
+  if (!org) orgSelect.add(new Option('-- Sin organizaciones --', ''));
+  orgs.forEach(o => orgSelect.add(new Option(o.name, o.id, false, o === org)));
 
-        btnNewMember.disabled = true;
-        btnNewState.disabled = true;
-        btnNewTask.disabled = true;
+  emptyState.style.display = org ? 'none' : 'block';
+  navTabs.style.display = org ? 'flex' : 'none';
+  btnNewMember.disabled = btnNewState.disabled = !org;
+  btnNewTask.disabled = !org || org.states.length === 0;
 
-        navTabs.style.display = 'none';
-        emptyState.style.display = 'block';
+  // Muestra solo la vista activa
+  const activeView = document.querySelector('.tab.active').dataset.tab;
+  document.querySelectorAll('.view-section').forEach(v => { v.style.display = org && v.id === activeView ? 'block' : 'none'; });
 
-        document.querySelectorAll('.view-section').forEach(view => {
-            view.style.display = 'none';
-        });
-
-        ghStatus.textContent = 'GitHub: Sin vincular';
-        ghStatus.classList.remove('connected');
-
-        guardarDatos();
-        return;
-    }
-
-    appData.organizations.forEach(org => {
-        const opt = document.createElement('option');
-
-        opt.value = org.id;
-        opt.textContent = org.name;
-
-        if (org.id === appData.activeOrgId) {
-            opt.selected = true;
-        }
-
-        orgSelect.appendChild(opt);
-    });
-
-    let org = getActiveOrg();
-
-    if (!org) {
-        appData.activeOrgId = appData.organizations[0].id;
-        org = getActiveOrg();
-    }
-
-    emptyState.style.display = 'none';
-    navTabs.style.display = 'flex';
-
-    btnNewMember.disabled = false;
-    btnNewState.disabled = false;
-    btnNewTask.disabled = org.states.length === 0;
-
-    const activeTab = document.querySelector('.tab.active');
-    const activeViewId = activeTab ? activeTab.dataset.tab : 'boardView';
-
-    document.querySelectorAll('.view-section').forEach(view => {
-        view.style.display = view.id === activeViewId ? 'block' : 'none';
-    });
-
-    renderBoard(org);
-    renderTeam(org);
-    renderReports();
-    renderActivity(org);
-    renderGithub(org);
-
-    guardarDatos();
+  if (org) { renderBoard(org); renderTeam(org); renderReports(org); renderActivity(org); }
+  renderGithub(org);
+  guardarDatos();
 }
 
-// ============================================
-// 15. TABLERO KANBAN
-// ============================================
-
+// Tablero Kanban
 function renderBoard(org) {
-    document.getElementById('boardTitle').textContent = `Tablero de ${org.name}`;
+  $('boardTitle').textContent = `Tablero de ${org.name}`;
+  const est = org.tasks.reduce((s, t) => s + t.estHours, 0);
+  const log = org.tasks.reduce((s, t) => s + t.loggedHours, 0);
+  $('timeSummary').textContent = `Horas registradas: ${log}h / ${est}h estimadas`;
 
-    const totalEst = org.tasks.reduce(
-        (sum, task) => sum + task.estHours,
-        0
-    );
+  const cols = $('boardColumns');
+  cols.innerHTML = '';
+  $('noStatesMsg').style.display = org.states.length ? 'none' : 'block';
 
-    const totalLogged = org.tasks.reduce(
-        (sum, task) => sum + task.loggedHours,
-        0
-    );
+  org.states.forEach(state => {
+    const tasks = org.tasks.filter(t => t.stateId === state.id);
+    const col = el('div', 'column');
+    col.appendChild(el('h3', '', `${state.name} (${tasks.length})`));
 
-    document.getElementById('timeSummary').textContent =
-        `Horas registradas: ${totalLogged}h / ${totalEst}h estimadas`;
+    tasks.forEach(task => {
+      const card = el('div', 'task-card');
+      const meta = el('div', 'task-meta');
+      meta.innerHTML = `Prioridad: <strong>${esc(task.priority)}</strong> | Resp: ${esc(task.assignee)}<br>
+        Tiempo: <strong>${task.loggedHours}h</strong> / ${task.estHours}h est.`;
 
-    const boardColumns = document.getElementById('boardColumns');
-    const noStatesMsg = document.getElementById('noStatesMsg');
+      // Mover tarea de columna
+      const select = el('select');
+      org.states.forEach(s => select.add(new Option(`Mover a: ${s.name}`, s.id, false, s.id === task.stateId)));
+      select.addEventListener('change', e => {
+        const target = org.states.find(s => s.id === e.target.value);
+        if (!target) return;
+        task.stateId = target.id;
+        registrarBurndown(org);
+        logEvent(org, `Tarea "${task.title}" movida a "${target.name}".`);
+        renderAll();
+      });
 
-    boardColumns.innerHTML = '';
+      // Registrar +1h
+      const btn = el('button', 'btn small', '+1h');
+      btn.addEventListener('click', () => {
+        task.loggedHours++;
+        logEvent(org, `+1h registrada en "${task.title}" (Total: ${task.loggedHours}h).`, false);
+        renderAll();
+      });
 
-    if (org.states.length === 0) {
-        noStatesMsg.style.display = 'block';
-        return;
-    }
-
-    noStatesMsg.style.display = 'none';
-
-    org.states.forEach(state => {
-        const stateTasks = org.tasks.filter(
-            task => task.stateId === state.id
-        );
-
-        const col = document.createElement('div');
-        col.className = 'column';
-
-        const heading = document.createElement('h3');
-
-        heading.textContent = `${state.name} (${stateTasks.length})`;
-
-        col.appendChild(heading);
-
-        stateTasks.forEach(task => {
-            const card = document.createElement('div');
-
-            card.className = 'task-card';
-
-            const title = document.createElement('h4');
-            title.textContent = task.title;
-
-            const meta = document.createElement('div');
-
-            meta.className = 'task-meta';
-
-            meta.innerHTML = `
-                Prioridad: <strong>${escaparHTML(task.priority)}</strong>
-                | Resp: ${escaparHTML(task.assignee)}
-                <br>
-                Tiempo: <strong>${task.loggedHours}h</strong>
-                / ${task.estHours}h est.
-            `;
-
-            const footer = document.createElement('div');
-            footer.className = 'task-footer';
-
-            const select = document.createElement('select');
-            select.dataset.task = task.id;
-
-            org.states.forEach(s => {
-                const option = document.createElement('option');
-
-                option.value = s.id;
-                option.textContent = `Mover a: ${s.name}`;
-
-                if (s.id === task.stateId) {
-                    option.selected = true;
-                }
-
-                select.appendChild(option);
-            });
-
-            select.addEventListener('change', e => {
-                const targetState = org.states.find(
-                    s => s.id === e.target.value
-                );
-
-                if (!targetState) return;
-
-                task.stateId = targetState.id;
-
-                registrarBurndown(org);
-
-                logEvent(
-                    org,
-                    `Tarea "${task.title}" movida a "${targetState.name}".`
-                );
-
-                renderAll();
-            });
-
-            const btnLog = document.createElement('button');
-
-            btnLog.className = 'btn small';
-            btnLog.textContent = '+1h';
-
-            btnLog.addEventListener('click', () => {
-                task.loggedHours += 1;
-
-                logEvent(
-                    org,
-                    `+1h registrada en "${task.title}" (Total: ${task.loggedHours}h).`,
-                    false
-                );
-
-                renderAll();
-            });
-
-            footer.appendChild(select);
-            footer.appendChild(btnLog);
-
-            card.appendChild(title);
-            card.appendChild(meta);
-            card.appendChild(footer);
-
-            col.appendChild(card);
-        });
-
-        boardColumns.appendChild(col);
+      const footer = el('div', 'task-footer');
+      footer.append(select, btn);
+      card.append(el('h4', '', task.title), meta, footer);
+      col.appendChild(card);
     });
+    cols.appendChild(col);
+  });
 }
 
-// ============================================
-// 16. EQUIPO Y ROLES
-// ============================================
-
+// Equipo y roles
 function renderTeam(org) {
-    document.getElementById('countMembers').textContent = org.members.length;
-
-    const tbody = document.getElementById('teamTableBody');
-
-    tbody.innerHTML = '';
-
-    if (org.members.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="4">
-                    No hay miembros registrados en esta organización.
-                </td>
-            </tr>
-        `;
-
-        return;
-    }
-
-    org.members.forEach(member => {
-        const tr = document.createElement('tr');
-
-        tr.innerHTML = `
-            <td>${escaparHTML(member.name)}</td>
-            <td>${escaparHTML(member.email)}</td>
-            <td><strong>${escaparHTML(member.role)}</strong></td>
-            <td>${escaparHTML(PERMISSIONS_BY_ROLE[member.role] || '')}</td>
-        `;
-
-        tbody.appendChild(tr);
-    });
+  $('countMembers').textContent = org.members.length;
+  $('teamTableBody').innerHTML = org.members.length
+    ? org.members.map(m => `<tr><td>${esc(m.name)}</td><td>${esc(m.email)}</td><td><strong>${esc(m.role)}</strong></td><td>${esc(PERMISOS[m.role])}</td></tr>`).join('')
+    : '<tr><td colspan="4">No hay miembros registrados en esta organización.</td></tr>';
 }
 
-// ============================================
-// 17. REPORTES Y MÉTRICAS
-// ============================================
-
-function renderReports() {
-    const org = getActiveOrg();
-
-    if (!org) return;
-
-    const total = org.tasks.length;
-
-    const done = org.tasks.filter(
-        task => tareaCompletada(org, task)
-    ).length;
-
-    const percent = total > 0
-        ? Math.round((done / total) * 100)
-        : 0;
-
-    const hours = org.tasks.reduce(
-        (sum, task) => sum + task.loggedHours,
-        0
-    );
-
-    document.getElementById('kpiTotal').textContent = total;
-    document.getElementById('kpiDone').textContent = done;
-    document.getElementById('kpiPercent').textContent = `${percent}%`;
-    document.getElementById('kpiHours').textContent = `${hours}h`;
-
-    drawBurndownChart(org);
+// Reportes
+function renderReports(org) {
+  const total = org.tasks.length;
+  const done = total - pendientes(org);
+  $('kpiTotal').textContent = total;
+  $('kpiDone').textContent = done;
+  $('kpiPercent').textContent = (total ? Math.round(done / total * 100) : 0) + '%';
+  $('kpiHours').textContent = org.tasks.reduce((s, t) => s + t.loggedHours, 0) + 'h';
+  drawBurndown(org);
 }
 
-// ============================================
-// 18. GRÁFICO BURNDOWN
-// ============================================
+// Gráfico burndown en canvas
+function drawBurndown(org) {
+  const c = $('burndownCanvas'), ctx = c.getContext('2d');
+  const p = 40, w = c.width - 2 * p, h = c.height - 2 * p;
+  const total = org.tasks.length, pend = pendientes(org);
+  ctx.clearRect(0, 0, c.width, c.height);
 
-function drawBurndownChart(org) {
-    const canvas = document.getElementById('burndownCanvas');
-    const ctx = canvas.getContext('2d');
+  // Historial + punto de hoy (copia, sin modificar los datos guardados)
+  const reg = org.burndown.filter(r => r.fecha !== hoy()).concat({ fecha: hoy(), pendientes: pend })
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const max = Math.max(total, 5, ...reg.map(r => r.pendientes));
+  const X = i => reg.length === 1 ? p : p + i / (reg.length - 1) * w;
+  const Y = v => p + h - v / max * h;
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // Ejes
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(p, p); ctx.lineTo(p, p + h); ctx.lineTo(p + w, p + h); ctx.stroke();
 
-    const padding = 40;
-    const width = canvas.width - padding * 2;
-    const height = canvas.height - padding * 2;
+  // Línea ideal
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath(); ctx.moveTo(p, Y(total)); ctx.lineTo(p + w, p + h); ctx.stroke();
+  ctx.setLineDash([]);
 
-    const registros = [...org.burndown];
+  // Línea real y puntos
+  ctx.strokeStyle = ctx.fillStyle = '#2563eb'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  reg.forEach((r, i) => (i ? ctx.lineTo(X(i), Y(r.pendientes)) : ctx.moveTo(X(i), Y(r.pendientes))));
+  ctx.stroke();
+  reg.forEach((r, i) => { ctx.beginPath(); ctx.arc(X(i), Y(r.pendientes), 3.5, 0, Math.PI * 2); ctx.fill(); });
 
-    const pendientesActuales = org.tasks.filter(
-        task => !tareaCompletada(org, task)
-    ).length;
-
-    const fechaActual = new Date().toISOString().split('T')[0];
-
-    const registroHoy = registros.find(
-        item => item.fecha === fechaActual
-    );
-
-    if (registroHoy) {
-        registroHoy.pendientes = pendientesActuales;
-    } else {
-        registros.push({
-            fecha: fechaActual,
-            pendientes: pendientesActuales
-        });
-    }
-
-    registros.sort((a, b) => a.fecha.localeCompare(b.fecha));
-
-    const total = org.tasks.length;
-
-    const maxVal = Math.max(
-        total,
-        ...registros.map(item => item.pendientes),
-        5
-    );
-
-    // Ejes
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 1.5;
-
-    ctx.beginPath();
-    ctx.moveTo(padding, padding);
-    ctx.lineTo(padding, padding + height);
-    ctx.lineTo(padding + width, padding + height);
-    ctx.stroke();
-
-    // Línea ideal
-    ctx.strokeStyle = '#94a3b8';
-    ctx.setLineDash([5, 5]);
-
-    ctx.beginPath();
-    ctx.moveTo(padding, padding + height - (total / maxVal) * height);
-    ctx.lineTo(padding + width, padding + height);
-    ctx.stroke();
-
-    ctx.setLineDash([]);
-
-    // Línea real
-    ctx.strokeStyle = '#2563eb';
-    ctx.lineWidth = 3;
-
-    ctx.beginPath();
-
-    registros.forEach((registro, index) => {
-        const x = registros.length === 1
-            ? padding
-            : padding + (index / (registros.length - 1)) * width;
-
-        const y = padding + height -
-            (registro.pendientes / maxVal) * height;
-
-        if (index === 0) {
-            ctx.moveTo(x, y);
-        } else {
-            ctx.lineTo(x, y);
-        }
-    });
-
-    ctx.stroke();
-
-    // Etiquetas
-    ctx.fillStyle = '#1e293b';
-    ctx.font = '12px Segoe UI';
-
-    ctx.fillText(`Inicio (${total} tareas)`, padding + 6, padding + 14);
-
-    ctx.fillText(
-        `Actual (${pendientesActuales} pendientes)`,
-        padding + width - 220,
-        padding + height - 10
-    );
+  // Etiquetas
+  ctx.fillStyle = '#1e293b'; ctx.font = '12px Segoe UI';
+  ctx.fillText(`Inicio (${total} tareas)`, p + 6, p + 14);
+  ctx.fillText(`Actual (${pend} pendientes)`, p + w - 160, p + h - 10);
 }
 
-// ============================================
-// 19. NOTIFICACIONES E HISTORIAL
-// ============================================
-
+// Notificaciones e historial
 function renderActivity(org) {
-    const unreadCount = org.notifications.filter(
-        notification => !notification.read
-    ).length;
-
-    document.getElementById('countNotif').textContent = unreadCount;
-
-    const notifList = document.getElementById('notifList');
-
-    notifList.innerHTML = '';
-
-    if (org.notifications.length === 0) {
-        notifList.innerHTML = '<li>Sin notificaciones nuevas.</li>';
-    } else {
-        org.notifications.forEach(notification => {
-            const li = document.createElement('li');
-
-            li.className = notification.read ? '' : 'unread';
-
-            li.textContent = `[${notification.time}] ${notification.text}`;
-
-            notifList.appendChild(li);
-        });
-    }
-
-    const historyList = document.getElementById('historyList');
-
-    historyList.innerHTML = '';
-
-    if (org.history.length === 0) {
-        historyList.innerHTML = '<li>Sin registros de actividad.</li>';
-    } else {
-        org.history.forEach(history => {
-            const li = document.createElement('li');
-
-            li.textContent = history;
-
-            historyList.appendChild(li);
-        });
-    }
+  $('countNotif').textContent = org.notifications.filter(n => !n.read).length;
+  const fill = (id, items, empty, build) => {
+    const ul = $(id);
+    ul.innerHTML = '';
+    if (!items.length) return ul.appendChild(el('li', '', empty));
+    items.forEach(i => ul.appendChild(build(i)));
+  };
+  fill('notifList', org.notifications, 'Sin notificaciones nuevas.',
+    n => el('li', n.read ? '' : 'unread', `[${n.time}] ${n.text}`));
+  fill('historyList', org.history, 'Sin registros de actividad.', h => el('li', '', h));
 }
 
-// ============================================
-// 20. INFORMACIÓN DE GITHUB
-// ============================================
-
+// GitHub (org puede ser null)
 function renderGithub(org) {
-    const infoBox = document.getElementById('ghInfoBox');
-
-    if (!org.github) {
-        ghStatus.textContent = 'GitHub: Sin vincular';
-        ghStatus.classList.remove('connected');
-
-        infoBox.style.display = 'none';
-
-        return;
-    }
-
-    ghStatus.textContent = `GitHub: ${org.github.branch}`;
-    ghStatus.classList.add('connected');
-
-    infoBox.style.display = 'block';
-
-    const link = document.getElementById('ghLink');
-
-    link.href = org.github.url;
-    link.textContent = org.github.url;
-
-    document.getElementById('ghActiveBranch').textContent =
-        org.github.branch;
-
-    document.getElementById('ghLastSync').textContent =
-        org.github.syncedAt;
+  const gh = org?.github;
+  ghStatus.textContent = gh ? `GitHub: ${gh.branch}` : 'GitHub: Sin vincular';
+  ghStatus.classList.toggle('connected', !!gh);
+  $('ghInfoBox').style.display = gh ? 'block' : 'none';
+  if (!gh) return;
+  $('ghLink').href = $('ghLink').textContent = gh.url;
+  $('ghActiveBranch').textContent = gh.branch;
+  $('ghLastSync').textContent = gh.syncedAt;
 }
 
-// ============================================
-// 21. INICIAR EL SISTEMA
-// ============================================
-
+// ===== 6. Inicio =====
 registrarBurndown(getActiveOrg());
-
 renderAll();
