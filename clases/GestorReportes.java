@@ -3,7 +3,6 @@ package clases;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Notificaciones, historial de actividad y reporte de avance. */
 public class GestorReportes {
     private final List<Notificacion> notificaciones = new ArrayList<>();
     private final List<RegistroActividad> historial = new ArrayList<>();
@@ -24,7 +23,6 @@ public class GestorReportes {
                 .forEach(System.out::println);
     }
 
-    /** Devuelve el reporte como texto (lo usa la interfaz grafica). */
     public String textoReporteAvance(String nombreProyecto, int totalTareas, int tareasCompletadas) {
         double porcentaje = totalTareas > 0 ? tareasCompletadas * 100.0 / totalTareas : 0.0;
         return "=== REPORTE DE AVANCE DEL PROYECTO ===\n"
