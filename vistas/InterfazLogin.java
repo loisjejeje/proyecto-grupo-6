@@ -1,40 +1,45 @@
-import clases.GestorEquipo;
-import clases.Usuario;
 
 import javax.swing.*;
 import java.awt.*;
 
-/** Inicio de sesión contra los usuarios registrados en memoria. */
 public class Interfazlogin extends JFrame {
 
-    // Usuarios compartidos entre login y registro (se pierden al cerrar la app)
-    static final GestorEquipo EQUIPO = new GestorEquipo();
-
-    private final JTextField txtCorreo = new JTextField();
-    private final JPasswordField txtContrasena = new JPasswordField();
+    private JTextField txtCorreo;
+    private JPasswordField txtContrasena;
 
     public Interfazlogin() {
         setTitle("Inicio de sesión");
-        setSize(400, 200);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE); // no cierra toda la app
+        setSize(400, 300);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
+
+        JPanel panel = new JPanel();
+        panel.setLayout(new GridLayout(4, 2, 10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        JLabel lblCorreo = new JLabel("Correo:");
+        txtCorreo = new JTextField();
+
+        JLabel lblContrasena = new JLabel("Contraseña:");
+        txtContrasena = new JPasswordField();
 
         JButton btnIngresar = new JButton("Iniciar sesión");
         JButton btnRegistro = new JButton("Registrarse");
+
         btnIngresar.addActionListener(e -> iniciarSesion());
+
         btnRegistro.addActionListener(e -> {
             new Interfazregistro().setVisible(true);
             dispose();
         });
 
-        JPanel panel = new JPanel(new GridLayout(3, 2, 10, 10));
-        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-        panel.add(new JLabel("Correo:"));
+        panel.add(lblCorreo);
         panel.add(txtCorreo);
-        panel.add(new JLabel("Contraseña:"));
+        panel.add(lblContrasena);
         panel.add(txtContrasena);
         panel.add(btnRegistro);
         panel.add(btnIngresar);
+
         add(panel);
     }
 
@@ -43,23 +48,22 @@ public class Interfazlogin extends JFrame {
         String contrasena = new String(txtContrasena.getPassword());
 
         if (correo.isEmpty() || contrasena.isEmpty()) {
-            aviso("Todos los campos son obligatorios", "Error", JOptionPane.ERROR_MESSAGE);
-            return;
+            JOptionPane.showMessageDialog(this,
+                    "Todos los campos son obligatorios",
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE);
+        } else {
+            JOptionPane.showMessageDialog(this,
+                    "Datos ingresados correctamente",
+                    "Información",
+                    JOptionPane.INFORMATION_MESSAGE);
         }
-        Usuario u = EQUIPO.buscarUsuarioPorCorreo(correo);
-        if (u == null || !u.iniciarSesion(correo, contrasena)) {
-            aviso("Correo o contraseña incorrectos", "Error", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        aviso("Bienvenido, " + u.getNombre(), "Información", JOptionPane.INFORMATION_MESSAGE);
-        dispose();
-    }
-
-    private void aviso(String texto, String titulo, int tipo) {
-        JOptionPane.showMessageDialog(this, texto, titulo, tipo);
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new Interfazlogin().setVisible(true));
+        SwingUtilities.invokeLater(() -> {
+            new Interfazlogin().setVisible(true);
+        });
     }
 }
+
