@@ -3,7 +3,6 @@ import clases.Usuario;
 import javax.swing.*;
 import java.awt.*;
 
-/** Registro de usuarios nuevos (valida nombre, correo y correo repetido). */
 public class Interfazregistro extends JFrame {
 
     private final JTextField txtNombre = new JTextField();
@@ -13,7 +12,7 @@ public class Interfazregistro extends JFrame {
     public Interfazregistro() {
         setTitle("Registro de usuario");
         setSize(400, 250);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE); // no cierra toda la app
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
 
         JButton btnRegistrar = new JButton("Registrarse");
@@ -42,7 +41,6 @@ public class Interfazregistro extends JFrame {
             return;
         }
         try {
-            // Usuario valida nombre y correo; GestorEquipo evita correos repetidos
             Interfazlogin.EQUIPO.registrarUsuario(
                     new Usuario(Interfazlogin.EQUIPO.cantidadUsuarios() + 1, nombre, correo, contrasena, null));
         } catch (IllegalArgumentException ex) {
@@ -50,7 +48,7 @@ public class Interfazregistro extends JFrame {
             return;
         }
         aviso("Usuario registrado correctamente", "Éxito", JOptionPane.INFORMATION_MESSAGE);
-        new Interfazlogin().setVisible(true); // vuelve al login
+        new Interfazlogin().setVisible(true);
         dispose();
     }
 
