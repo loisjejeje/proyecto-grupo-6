@@ -1,13 +1,15 @@
 package clases;
 
+/** Entrada del historial de actividad (quien hizo que y en que modulo). */
 public class RegistroActividad {
-    private int idRegistro;
-    private String usuarioResponsable;
-    private String accionRealizada;
-    private String moduloAfectado;
-    private String fechaHora;
+    private final int idRegistro;
+    private final String usuarioResponsable;
+    private final String accionRealizada;
+    private final String moduloAfectado;
+    private final String fechaHora;
 
-    public RegistroActividad(int idRegistro, String usuarioResponsable, String accionRealizada, String moduloAfectado, String fechaHora) {
+    public RegistroActividad(int idRegistro, String usuarioResponsable, String accionRealizada,
+                             String moduloAfectado, String fechaHora) {
         this.idRegistro = idRegistro;
         this.usuarioResponsable = usuarioResponsable;
         this.accionRealizada = accionRealizada;
