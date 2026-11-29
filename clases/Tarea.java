@@ -1,45 +1,42 @@
 package clases;
 
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
+/** Tarea del tablero: estado, prioridad y responsables. */
 public class Tarea {
-    private static final List<String> ESTADOS_VALIDOS = Arrays.asList("Pendiente", "En Proceso", "Terminada");
-    private static final List<String> PRIORIDADES_VALIDAS = Arrays.asList("Alta", "Media", "Baja");
+    public static final List<String> ESTADOS_VALIDOS = List.of("Pendiente", "En Proceso", "Terminada");
+    private static final List<String> PRIORIDADES_VALIDAS = List.of("Alta", "Media", "Baja");
 
-    private int idTarea;
+    private final int idTarea;
     private String titulo;
     private String descripcion;
     private String fechaInicio;
     private String fechaVencimiento;
     private String prioridad;
-    private String estado;
-    private List<String> responsables;
+    private String estado = "Pendiente";
+    private final List<String> responsables = new ArrayList<>();
 
-    public Tarea(int idTarea, String titulo, String descripcion, String fechaInicio, String fechaVencimiento, String prioridad) {
-        if (titulo == null || titulo.trim().isEmpty()) {
-            throw new IllegalArgumentException("El titulo de la tarea es obligatorio.");
-        }
+    public Tarea(int idTarea, String titulo, String descripcion, String fechaInicio,
+                 String fechaVencimiento, String prioridad) {
         this.idTarea = idTarea;
-        this.titulo = titulo.trim();
         this.descripcion = descripcion;
         this.fechaInicio = fechaInicio;
         this.fechaVencimiento = fechaVencimiento;
-        setPrioridad((prioridad == null || prioridad.trim().isEmpty()) ? "Media" : prioridad);
-        this.estado = "Pendiente";
-        this.responsables = new ArrayList<>();
+        setTitulo(titulo);
+        setPrioridad(prioridad == null || prioridad.isBlank() ? "Media" : prioridad);
     }
 
     public void cambiarEstado(String nuevoEstado) {
-        if (nuevoEstado == null || !ESTADOS_VALIDOS.contains(nuevoEstado)) {
+        if (!ESTADOS_VALIDOS.contains(nuevoEstado)) {
             throw new IllegalArgumentException("Estado no valido. Use: Pendiente, En Proceso o Terminada.");
         }
-        this.estado = nuevoEstado;
+        estado = nuevoEstado;
     }
 
     public void asignarResponsable(String usuario) {
-        if (usuario != null && !usuario.trim().isEmpty() && !responsables.contains(usuario)) {
+        if (usuario != null && !usuario.isBlank() && !responsables.contains(usuario)) {
             responsables.add(usuario);
         }
     }
@@ -51,10 +48,10 @@ public class Tarea {
     public String getFechaVencimiento() { return fechaVencimiento; }
     public String getPrioridad() { return prioridad; }
     public String getEstado() { return estado; }
-    public List<String> getResponsables() { return responsables; }
+    public List<String> getResponsables() { return Collections.unmodifiableList(responsables); }
 
     public void setTitulo(String titulo) {
-        if (titulo == null || titulo.trim().isEmpty()) {
+        if (titulo == null || titulo.isBlank()) {
             throw new IllegalArgumentException("El titulo de la tarea es obligatorio.");
         }
         this.titulo = titulo.trim();
@@ -65,7 +62,7 @@ public class Tarea {
     public void setFechaVencimiento(String fechaVencimiento) { this.fechaVencimiento = fechaVencimiento; }
 
     public void setPrioridad(String prioridad) {
-        if (prioridad == null || !PRIORIDADES_VALIDAS.contains(prioridad)) {
+        if (!PRIORIDADES_VALIDAS.contains(prioridad)) {
             throw new IllegalArgumentException("Prioridad no valida. Use: Alta, Media o Baja.");
         }
         this.prioridad = prioridad;
@@ -73,6 +70,7 @@ public class Tarea {
 
     @Override
     public String toString() {
-        return "[" + idTarea + "] " + titulo + " (" + estado + ") | Prioridad: " + prioridad + " | Responsables: " + responsables;
+        return "[" + idTarea + "] " + titulo + " (" + estado + ") | Prioridad: " + prioridad
+                + " | Responsables: " + responsables;
     }
 }
