@@ -4,10 +4,8 @@ import clases.Usuario;
 import javax.swing.*;
 import java.awt.*;
 
-/** Inicio de sesión contra los usuarios registrados en memoria. */
 public class Interfazlogin extends JFrame {
 
-    // Usuarios compartidos entre login y registro (se pierden al cerrar la app)
     static final GestorEquipo EQUIPO = new GestorEquipo();
 
     private final JTextField txtCorreo = new JTextField();
@@ -16,7 +14,7 @@ public class Interfazlogin extends JFrame {
     public Interfazlogin() {
         setTitle("Inicio de sesión");
         setSize(400, 200);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE); // no cierra toda la app
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
 
         JButton btnIngresar = new JButton("Iniciar sesión");
