@@ -54,6 +54,9 @@ public class Tarea {
         if (titulo == null || titulo.isBlank()) {
             throw new IllegalArgumentException("El titulo de la tarea es obligatorio.");
         }
+        if (titulo.trim().length() > 50) {
+            throw new IllegalArgumentException("El titulo de la tarea no puede superar los 50 caracteres.");
+        }
         this.titulo = titulo.trim();
     }
 
