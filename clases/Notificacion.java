@@ -1,6 +1,5 @@
 package clases;
 
-/** Aviso dirigido a un usuario; nace como "no leida". */
 public class Notificacion {
     private final int idNotificacion;
     private final String destinatario;
