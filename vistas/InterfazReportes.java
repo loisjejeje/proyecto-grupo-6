@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** Ventana de reportes: tareas por estado, progreso y tareas no terminadas. */
 public class InterfazReportes extends JFrame {
 
     private final Proyecto proyecto;
@@ -83,7 +82,6 @@ public class InterfazReportes extends JFrame {
         actualizar();
     }
 
-    /** Recalcula contadores, barra y texto del reporte. */
     public void actualizar() {
         List<Tarea> tareas = proyecto.getTableroPrincipal().getTareas();
         int pendientes = 0, enProceso = 0, terminadas = 0;
@@ -113,7 +111,6 @@ public class InterfazReportes extends JFrame {
         area.setCaretPosition(0);
     }
 
-    // Tareas no terminadas, ordenadas por fecha; marca vencidas o por vencer (2 dias)
     private String listarPendientes(List<Tarea> tareas) {
         List<Tarea> noTerminadas = new ArrayList<>();
         for (Tarea t : tareas) {
