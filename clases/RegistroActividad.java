@@ -1,6 +1,5 @@
 package clases;
 
-/** Entrada del historial de actividad (quien hizo que y en que modulo). */
 public class RegistroActividad {
     private final int idRegistro;
     private final String usuarioResponsable;
