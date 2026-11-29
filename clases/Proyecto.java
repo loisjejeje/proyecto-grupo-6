@@ -26,7 +26,7 @@ public class Proyecto {
     public Tarea crearTarea(String titulo, String descripcion, String fechaInicio,
                             String fechaVencimiento, String prioridad) {
         Tarea nueva = new Tarea(contadorTareas, titulo, descripcion, fechaInicio, fechaVencimiento, prioridad);
-        contadorTareas++;
+        contadorTareas++; // solo se consume el id si la tarea fue valida
         tableroPrincipal.agregarTarea(nueva);
         return nueva;
     }
