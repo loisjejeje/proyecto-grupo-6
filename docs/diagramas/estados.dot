@@ -1,0 +1,10 @@
+digraph G { rankdir=LR; dpi=130;
+node [shape=box, style="filled,rounded", fontname="Helvetica", fontsize=11, fillcolor="#E8EEF7", color="#1F3864"];
+edge [fontname="Helvetica", fontsize=9, color="#1F3864"];
+ini [shape=circle, label="", width=0.2, fillcolor="#1F3864"];
+ini -> Pendiente [label=" crearTarea()"];
+Pendiente -> "En Proceso" [label=" Mover >"]; "En Proceso" -> Terminada [label=" Mover >"];
+"En Proceso" -> Pendiente [label=" < Mover"]; Terminada -> "En Proceso" [label=" < Mover"];
+Pendiente -> fin [label=" eliminar"]; "En Proceso" -> fin [label=" eliminar"]; Terminada -> fin [label=" eliminar"];
+fin [shape=doublecircle, label="", width=0.2, fillcolor="#1F3864"];
+}

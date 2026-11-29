@@ -1,0 +1,12 @@
+digraph G { rankdir=LR; dpi=130; nodesep=0.35;
+node [shape=box, style="filled,rounded", fontname="Helvetica", fontsize=10, fillcolor="#E8EEF7", color="#1F3864"];
+edge [color="#1F3864", fontname="Helvetica", fontsize=9];
+MenuPrincipal [fillcolor="#1F3864", fontcolor=white];
+MenuPrincipal -> Interfazlogin; Interfazlogin -> Interfazregistro [label=" registrarse"]; Interfazregistro -> Interfazlogin [label=" volver"];
+MenuPrincipal -> InterfazTablero; InterfazTablero -> InterfazTareas [label=" nueva / editar"];
+MenuPrincipal -> InterfazReportes;
+Interfazlogin -> GestorEquipo [style=dashed]; Interfazregistro -> GestorEquipo [style=dashed];
+InterfazTablero -> Proyecto [style=dashed]; InterfazTareas -> Proyecto [style=dashed];
+InterfazReportes -> GestorReportes [style=dashed];
+GestorEquipo [fillcolor="#F4F7FB"]; Proyecto [fillcolor="#F4F7FB"]; GestorReportes [fillcolor="#F4F7FB"];
+}
