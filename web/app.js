@@ -330,3 +330,179 @@ function renderGithub(org) {
 // ===== 6. Inicio =====
 registrarBurndown(getActiveOrg());
 renderAll();
+
+
+
+
+// ============================================
+// 22. INICIO DE SESIÓN Y REGISTRO (DEMO)
+// ============================================
+
+// Esta autenticación es solo para demostración académica.
+
+const authView = document.getElementById('authView');
+const appContainer = document.getElementById('appContainer');
+const formLogin = document.getElementById('formLogin');
+const formRegister = document.getElementById('formRegister');
+
+const loginEmail = document.getElementById('loginEmail');
+const loginPassword = document.getElementById('loginPassword');
+
+const registerName = document.getElementById('registerName');
+const registerEmail = document.getElementById('registerEmail');
+const registerPassword = document.getElementById('registerPassword');
+
+const showRegister = document.getElementById('showRegister');
+const showLogin = document.getElementById('showLogin');
+
+const USERS_KEY = 'usuariosDemo';
+const SESSION_KEY = 'sesionDemo';
+
+// Obtener usuarios guardados.
+function obtenerUsuarios() {
+    try {
+        const usuarios = JSON.parse(localStorage.getItem(USERS_KEY));
+        return Array.isArray(usuarios) ? usuarios : [];
+    } catch (error) {
+        console.error('Error al leer los usuarios:', error);
+        return [];
+    }
+}
+
+// Mostrar formulario de registro.
+showRegister.addEventListener('click', () => {
+    formLogin.style.display = 'none';
+    formRegister.style.display = 'block';
+});
+
+// Volver al formulario de inicio de sesión.
+showLogin.addEventListener('click', () => {
+    formRegister.style.display = 'none';
+    formLogin.style.display = 'block';
+});
+
+// Registrar usuario.
+formRegister.addEventListener('submit', event => {
+    event.preventDefault();
+
+    const nombre = registerName.value.trim();
+    const correo = registerEmail.value.trim().toLowerCase();
+    const contrasena = registerPassword.value;
+
+    if (!nombre || !correo || !contrasena) {
+        alert('Completa todos los campos.');
+        return;
+    }
+
+    if (contrasena.length < 6) {
+        alert('La contraseña debe tener al menos 6 caracteres.');
+        return;
+    }
+
+    const usuarios = obtenerUsuarios();
+
+    const correoExiste = usuarios.some(
+        usuario => usuario.correo === correo
+    );
+
+    if (correoExiste) {
+        alert('Ya existe una cuenta con ese correo.');
+        return;
+    }
+
+    usuarios.push({
+        nombre: nombre,
+        correo: correo,
+        contrasena: contrasena
+    });
+
+    localStorage.setItem(USERS_KEY, JSON.stringify(usuarios));
+
+    alert('Registro completado. Ahora puedes iniciar sesión.');
+
+    formRegister.reset();
+    formRegister.style.display = 'none';
+    formLogin.style.display = 'block';
+
+    loginEmail.value = correo;
+    loginPassword.focus();
+});
+
+// Agregar botón para cerrar sesión.
+const topbar = document.querySelector('.topbar');
+
+if (topbar && !document.getElementById('btnLogout')) {
+    const btnLogout = document.createElement('button');
+
+    btnLogout.id = 'btnLogout';
+    btnLogout.type = 'button';
+    btnLogout.className = 'btn secondary';
+    btnLogout.textContent = 'Cerrar sesión';
+    btnLogout.style.marginLeft = '10px';
+
+    topbar.appendChild(btnLogout);
+
+    btnLogout.addEventListener('click', () => {
+        sessionStorage.removeItem(SESSION_KEY);
+
+        appContainer.style.display = 'none';
+        authView.style.display = 'flex';
+
+        formLogin.reset();
+        formRegister.reset();
+
+        formRegister.style.display = 'none';
+        formLogin.style.display = 'block';
+    });
+}
+
+// Iniciar sesión.
+formLogin.addEventListener('submit', event => {
+    event.preventDefault();
+
+    const correo = loginEmail.value.trim().toLowerCase();
+    const contrasena = loginPassword.value;
+
+    const usuarios = obtenerUsuarios();
+
+    const usuarioEncontrado = usuarios.find(
+        usuario =>
+            usuario.correo === correo &&
+            usuario.contrasena === contrasena
+    );
+
+    if (!usuarioEncontrado) {
+        alert('Correo o contraseña incorrectos.');
+        return;
+    }
+
+    sessionStorage.setItem(SESSION_KEY, usuarioEncontrado.correo);
+
+    authView.style.display = 'none';
+    appContainer.style.display = 'block';
+
+    renderAll();
+});
+
+// Comprobar si existe una sesión activa.
+const sesionActiva = sessionStorage.getItem(SESSION_KEY);
+
+if (sesionActiva) {
+    const usuarioActivo = obtenerUsuarios().some(
+        usuario => usuario.correo === sesionActiva
+    );
+
+    if (usuarioActivo) {
+        authView.style.display = 'none';
+        appContainer.style.display = 'block';
+        renderAll();
+    } else {
+        sessionStorage.removeItem(SESSION_KEY);
+
+        authView.style.display = 'flex';
+        appContainer.style.display = 'none';
+    }
+} else {
+    authView.style.display = 'flex';
+    appContainer.style.display = 'none';
+}
