@@ -3,7 +3,6 @@ import clases.Proyecto;
 import javax.swing.*;
 import java.awt.*;
 
-/** Menu principal: punto de entrada de la aplicacion. */
 public class MenuPrincipal extends JFrame {
 
     private final Proyecto proyecto = InterfazTablero.crearProyectoDemo();
@@ -40,7 +39,6 @@ public class MenuPrincipal extends JFrame {
         add(panel);
     }
 
-    // Reutiliza la ventana si sigue abierta
     private void abrirTablero() {
         if (tablero == null || !tablero.isDisplayable()) {
             tablero = new InterfazTablero(proyecto);
