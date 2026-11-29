@@ -1,6 +1,5 @@
 package clases;
 
-/** Proyecto con su tablero principal; genera los ids de las tareas. */
 public class Proyecto {
     private final int idProyecto;
     private final String nombre;
@@ -22,11 +21,10 @@ public class Proyecto {
         this.tableroPrincipal = new Tablero(1, "Tablero - " + nombre);
     }
 
-    /** Crea la tarea con id automatico y la agrega al tablero. */
     public Tarea crearTarea(String titulo, String descripcion, String fechaInicio,
                             String fechaVencimiento, String prioridad) {
         Tarea nueva = new Tarea(contadorTareas, titulo, descripcion, fechaInicio, fechaVencimiento, prioridad);
-        contadorTareas++; // solo se consume el id si la tarea fue valida
+        contadorTareas++;
         tableroPrincipal.agregarTarea(nueva);
         return nueva;
     }
