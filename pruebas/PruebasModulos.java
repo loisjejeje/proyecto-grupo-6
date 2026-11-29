@@ -2,11 +2,6 @@ import clases.*;
 
 import java.util.function.Supplier;
 
-/**
- * Pruebas automaticas (sin interfaz grafica) de los modulos del proyecto.
- * Ejecutar con: scripts/probar.sh  (o scripts\probar.bat en Windows).
- * Cada caso imprime: modulo | n | caso | entrada | esperado | obtenido | Cumple.
- */
 public class PruebasModulos {
 
     static int total = 0, fallidos = 0;
@@ -111,7 +106,6 @@ public class PruebasModulos {
         if (fallidos > 0) System.exit(1);
     }
 
-    /** Une lineas con | y fija la coma decimal para que el resultado no dependa del idioma del equipo. */
     static String normalizar(String s) {
         return s.trim().replace("\r", "").replace("\n", "|").replace('.', ',').replace("===,", "===");
     }
