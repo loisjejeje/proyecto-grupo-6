@@ -1,0 +1,21 @@
+digraph G { rankdir=TB; nodesep=0.45; ranksep=0.6; dpi=130;
+node [shape=record, fontname="Helvetica", fontsize=10, style=filled, fillcolor="#F4F7FB", color="#1F3864"];
+edge [fontname="Helvetica", fontsize=9, color="#1F3864"];
+Proyecto [label="{Proyecto|- idProyecto: int\l- nombre: String\l- fechaInicio, fechaFin: String\l- contadorTareas: int\l|+ crearTarea(...): Tarea\l}"];
+Tablero [label="{Tablero|- idTablero: int\l- nombre: String\l|+ agregarTarea(t)\l+ eliminarTarea(id): boolean\l+ buscarTarea(id): Tarea\l}"];
+Tarea [label="{Tarea|- idTarea: int\l- titulo, descripcion: String\l- fechaInicio, fechaVencimiento: String\l- prioridad, estado: String\l- responsables: List\<String\>\l|+ cambiarEstado(e)\l+ asignarResponsable(u)\l+ setTitulo(t)\l}"];
+Usuario [label="{Usuario|- idUsuario: int\l- nombre, correo: String\l- rol: String\l|+ iniciarSesion(c, p): boolean\l+ cambiarRol(r)\l}"];
+Comentario [label="{Comentario|- idComentario, idTarea: int\l- autor, contenido: String\l|+ setContenido(c)\l}"];
+GestorEquipo [label="{GestorEquipo||+ registrarUsuario(u)\l+ buscarUsuarioPorCorreo(c)\l+ agregarComentario(c)\l}"];
+GestorReportes [label="{GestorReportes||+ enviarNotificacion(n)\l+ registrarEvento(r)\l+ textoReporteAvance(...)\l+ mostrarHistorial()\l}"];
+Notificacion [label="{Notificacion|- destinatario, mensaje: String\l- leida: boolean\l|+ marcarComoLeida()\l}"];
+RegistroActividad [label="{RegistroActividad|- usuarioResponsable: String\l- accionRealizada: String\l- moduloAfectado: String\l}"];
+Proyecto -> Tablero [arrowhead=none, arrowtail=diamond, dir=back, headlabel="1", taillabel="1", label=" contiene"];
+Tablero -> Tarea [arrowhead=none, arrowtail=diamond, dir=back, headlabel="*", taillabel="1", label=" agrupa"];
+GestorEquipo -> Usuario [arrowhead=none, arrowtail=diamond, dir=back, headlabel="*", taillabel="1", label=" administra"];
+GestorEquipo -> Comentario [arrowhead=none, arrowtail=diamond, dir=back, headlabel="*", taillabel="1"];
+Comentario -> Tarea [arrowhead=vee, style=dashed, label=" sobre (idTarea)"];
+Tarea -> Usuario [arrowhead=vee, style=dashed, label=" responsables"];
+GestorReportes -> Notificacion [arrowhead=none, arrowtail=diamond, dir=back, headlabel="*", taillabel="1"];
+GestorReportes -> RegistroActividad [arrowhead=none, arrowtail=diamond, dir=back, headlabel="*", taillabel="1"];
+}

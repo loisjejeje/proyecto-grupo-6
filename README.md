@@ -38,3 +38,15 @@ Abrir `web/index.html` en el navegador. Los datos se guardan en el `localStorage
 | 3 | Título vacío | Título vacío | Mensaje de error | «El título es obligatorio» | Sí |
 | 4 | Caracteres no permitidos | @@## | Mensaje de error | «El título contiene caracteres no permitidos (solo letras, números, espacios y . , _ -)» | Sí |
 | 5 | Título de 51 caracteres | 51 letras a | Mensaje de error por el límite | «El título supera el límite de 50 caracteres» | Sí |
+
+## Scripts y pruebas automáticas
+
+La carpeta `scripts/` compila, ejecuta y prueba el proyecto (`.sh` para Linux/macOS, `.bat` para Windows):
+
+```
+scripts/ejecutar.sh      (Windows: scripts\ejecutar.bat)   abre el menú principal
+scripts/probar.sh        (Windows: scripts\probar.bat)     ejecuta pruebas/PruebasModulos.java
+```
+
+Resultado esperado de las pruebas: `TOTAL: 22 casos, 22 cumplen, 0 fallan`.
+La documentación del hito (análisis, diseño, informes, anexos) está en `docs/Hito_Final_Grupo6.docx`.

@@ -1,0 +1,10 @@
+digraph G { rankdir=LR; dpi=130;
+node [fontname="Helvetica", fontsize=10, color="#1F3864"];
+edge [color="#1F3864", arrowhead=none];
+U [label="Miembro\ndel equipo", shape=box, style=filled, fillcolor="#E8EEF7"];
+A [label="Administrador /\nLider", shape=box, style=filled, fillcolor="#E8EEF7"];
+node [shape=ellipse, style=filled, fillcolor="#F4F7FB"];
+c1 [label="Registrarse e\niniciar sesión"]; c2 [label="Crear tarea"]; c3 [label="Editar / eliminar tarea"]; c4 [label="Mover tarea entre\nPendiente, En Proceso, Terminada"]; c5 [label="Ver tablero Kanban"]; c6 [label="Ver reporte de avance"]; c7 [label="Consultar notificaciones\ne historial"]; c8 [label="Comentar tareas"];
+U -> c1; U -> c5; U -> c4; U -> c8; U -> c7;
+A -> c1; A -> c2; A -> c3; A -> c4; A -> c6; A -> c7;
+}
