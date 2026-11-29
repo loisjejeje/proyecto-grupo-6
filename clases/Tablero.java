@@ -3,7 +3,6 @@ package clases;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Tablero que agrupa las tareas de un proyecto. */
 public class Tablero {
     private final int idTablero;
     private final String nombre;
