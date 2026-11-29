@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Tarea del tablero: estado, prioridad y responsables. */
 public class Tarea {
     public static final List<String> ESTADOS_VALIDOS = List.of("Pendiente", "En Proceso", "Terminada");
     private static final List<String> PRIORIDADES_VALIDAS = List.of("Alta", "Media", "Baja");
