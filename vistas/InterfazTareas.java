@@ -8,7 +8,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 
-/** Dialogo para crear o editar una tarea, con validacion de titulo y fechas. */
 public class InterfazTareas extends JDialog {
 
     public static final int MAX_TITULO = 50;
@@ -119,7 +118,6 @@ public class InterfazTareas extends JDialog {
         return null;
     }
 
-    /** Convierte dd/MM/aaaa a fecha; devuelve null si es invalida (ej. 31/02). */
     public static LocalDate parsearFecha(String texto) {
         if (texto == null) return null;
         try {
