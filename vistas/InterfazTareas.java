@@ -8,6 +8,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 
+/** Dialogo para crear o editar una tarea, con validacion de titulo y fechas. */
 public class InterfazTareas extends JDialog {
 
     public static final int MAX_TITULO = 50;
@@ -92,13 +93,13 @@ public class InterfazTareas extends JDialog {
 
     public static String validarTitulo(String titulo) {
         if (titulo == null || titulo.trim().isEmpty()) {
-            return "El titulo es obligatorio";
+            return "El título es obligatorio";
         }
         if (titulo.trim().length() > MAX_TITULO) {
-            return "El titulo no puede superar " + MAX_TITULO + " caracteres";
+            return "El título supera el límite de " + MAX_TITULO + " caracteres";
         }
         if (!titulo.trim().matches("[\\p{L}0-9 .,_\\-]+")) {
-            return "El titulo contiene caracteres no permitidos (solo letras, numeros, espacios y . , _ -)";
+            return "El título contiene caracteres no permitidos (solo letras, números, espacios y . , _ -)";
         }
         return null;
     }
@@ -118,6 +119,7 @@ public class InterfazTareas extends JDialog {
         return null;
     }
 
+    /** Convierte dd/MM/aaaa a fecha; devuelve null si es invalida (ej. 31/02). */
     public static LocalDate parsearFecha(String texto) {
         if (texto == null) return null;
         try {
