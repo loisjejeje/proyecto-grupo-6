@@ -1,6 +1,5 @@
 package clases;
 
-/** Comentario de un usuario sobre una tarea. */
 public class Comentario {
     private final int idComentario;
     private final int idTarea;
