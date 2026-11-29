@@ -1,17 +1,18 @@
 package clases;
 
+/** Proyecto con su tablero principal; genera los ids de las tareas. */
 public class Proyecto {
-    private int idProyecto;
-    private String nombre;
-    private String descripcion;
-    private String fechaInicio;
-    private String fechaFin;
-    private Tablero tableroPrincipal;
+    private final int idProyecto;
+    private final String nombre;
+    private final String descripcion;
+    private final String fechaInicio;
+    private final String fechaFin;
+    private final Tablero tableroPrincipal;
     private int contadorTareas = 1;
 
     public Proyecto(int idProyecto, String nombre, String descripcion, String fechaInicio, String fechaFin) {
-        if (nombre == null || nombre.trim().isEmpty()) {
-            throw new IllegalArgumentException("Error: El nombre del proyecto es obligatorio.");
+        if (nombre == null || nombre.isBlank()) {
+            throw new IllegalArgumentException("El nombre del proyecto es obligatorio.");
         }
         this.idProyecto = idProyecto;
         this.nombre = nombre;
@@ -21,8 +22,11 @@ public class Proyecto {
         this.tableroPrincipal = new Tablero(1, "Tablero - " + nombre);
     }
 
-    public Tarea crearTarea(String titulo, String descripcion, String fechaInicio, String fechaVencimiento, String prioridad) {
-        Tarea nueva = new Tarea(contadorTareas++, titulo, descripcion, fechaInicio, fechaVencimiento, prioridad);
+    /** Crea la tarea con id automatico y la agrega al tablero. */
+    public Tarea crearTarea(String titulo, String descripcion, String fechaInicio,
+                            String fechaVencimiento, String prioridad) {
+        Tarea nueva = new Tarea(contadorTareas, titulo, descripcion, fechaInicio, fechaVencimiento, prioridad);
+        contadorTareas++; // solo se consume el id si la tarea fue valida
         tableroPrincipal.agregarTarea(nueva);
         return nueva;
     }

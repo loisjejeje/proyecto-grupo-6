@@ -1,29 +1,33 @@
 package clases;
 
+/** Comentario de un usuario sobre una tarea. */
 public class Comentario {
-    private int idComentario;
-    private int idTarea;
-    private String autor;
+    private final int idComentario;
+    private final int idTarea;
+    private final String autor;
     private String contenido;
-    private String fechaHora;
+    private final String fechaHora;
 
     public Comentario(int idComentario, int idTarea, String autor, String contenido, String fechaHora) {
-        if (contenido == null || contenido.trim().isEmpty()) {
-            throw new IllegalArgumentException("Error: El comentario no puede estar vacio.");
-        }
         this.idComentario = idComentario;
         this.idTarea = idTarea;
         this.autor = autor;
-        this.contenido = contenido;
         this.fechaHora = fechaHora;
+        setContenido(contenido);
     }
 
     public int getIdComentario() { return idComentario; }
     public int getIdTarea() { return idTarea; }
     public String getAutor() { return autor; }
     public String getContenido() { return contenido; }
-    public void setContenido(String contenido) { this.contenido = contenido; }
     public String getFechaHora() { return fechaHora; }
+
+    public void setContenido(String contenido) {
+        if (contenido == null || contenido.isBlank()) {
+            throw new IllegalArgumentException("El comentario no puede estar vacio.");
+        }
+        this.contenido = contenido;
+    }
 
     @Override
     public String toString() {

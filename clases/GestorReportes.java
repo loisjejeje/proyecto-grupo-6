@@ -3,48 +3,42 @@ package clases;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Notificaciones, historial de actividad y reporte de avance. */
 public class GestorReportes {
-    private List<Notificacion> notificaciones;
-    private List<RegistroActividad> historial;
-
-    public GestorReportes() {
-        this.notificaciones = new ArrayList<>();
-        this.historial = new ArrayList<>();
-    }
+    private final List<Notificacion> notificaciones = new ArrayList<>();
+    private final List<RegistroActividad> historial = new ArrayList<>();
 
     public void enviarNotificacion(Notificacion notificacion) {
-        if (notificacion != null) {
-            notificaciones.add(notificacion);
-        }
+        if (notificacion != null) notificaciones.add(notificacion);
     }
 
     public void registrarEvento(RegistroActividad evento) {
-        if (evento != null) {
-            historial.add(evento);
-        }
+        if (evento != null) historial.add(evento);
     }
 
     public void mostrarNotificacionesPendientes(String destinatario) {
+        if (destinatario == null) return;
         System.out.println("=== NOTIFICACIONES PARA: " + destinatario.toUpperCase() + " ===");
-        for (Notificacion n : notificaciones) {
-            if (n.getDestinatario().equalsIgnoreCase(destinatario) && !n.isLeida()) {
-                System.out.println(n.toString());
-            }
-        }
+        notificaciones.stream()
+                .filter(n -> n.getDestinatario().equalsIgnoreCase(destinatario) && !n.isLeida())
+                .forEach(System.out::println);
+    }
+
+    /** Devuelve el reporte como texto (lo usa la interfaz grafica). */
+    public String textoReporteAvance(String nombreProyecto, int totalTareas, int tareasCompletadas) {
+        double porcentaje = totalTareas > 0 ? tareasCompletadas * 100.0 / totalTareas : 0.0;
+        return "=== REPORTE DE AVANCE DEL PROYECTO ===\n"
+                + "Proyecto: " + nombreProyecto + "\n"
+                + "Tareas Completadas: " + tareasCompletadas + " de " + totalTareas + "\n"
+                + String.format("Progreso General: %.2f%%%n", porcentaje);
     }
 
     public void generarReporteAvance(String nombreProyecto, int totalTareas, int tareasCompletadas) {
-        double porcentaje = (totalTareas > 0) ? (tareasCompletadas * 100.0 / totalTareas) : 0.0;
-        System.out.println("=== REPORTE DE AVANCE DEL PROYECTO ===");
-        System.out.println("Proyecto: " + nombreProyecto);
-        System.out.println("Tareas Completadas: " + tareasCompletadas + " de " + totalTareas);
-        System.out.printf("Progreso General: %.2f%%\n", porcentaje);
+        System.out.print(textoReporteAvance(nombreProyecto, totalTareas, tareasCompletadas));
     }
 
     public void mostrarHistorial() {
         System.out.println("=== HISTORIAL DE ACTIVIDAD DEL SISTEMA ===");
-        for (RegistroActividad r : historial) {
-            System.out.println(r.toString());
-        }
+        historial.forEach(System.out::println);
     }
 }

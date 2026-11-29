@@ -3,21 +3,19 @@ package clases;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Tablero que agrupa las tareas de un proyecto. */
 public class Tablero {
-    private int idTablero;
-    private String nombre;
-    private List<Tarea> tareas;
+    private final int idTablero;
+    private final String nombre;
+    private final List<Tarea> tareas = new ArrayList<>();
 
     public Tablero(int idTablero, String nombre) {
         this.idTablero = idTablero;
         this.nombre = nombre;
-        this.tareas = new ArrayList<>();
     }
 
     public void agregarTarea(Tarea tarea) {
-        if (tarea != null) {
-            this.tareas.add(tarea);
-        }
+        if (tarea != null) tareas.add(tarea);
     }
 
     public boolean eliminarTarea(int idTarea) {
@@ -25,12 +23,7 @@ public class Tablero {
     }
 
     public Tarea buscarTarea(int idTarea) {
-        for (Tarea t : tareas) {
-            if (t.getIdTarea() == idTarea) {
-                return t;
-            }
-        }
-        return null;
+        return tareas.stream().filter(t -> t.getIdTarea() == idTarea).findFirst().orElse(null);
     }
 
     public void mostrarTareas() {
@@ -39,9 +32,7 @@ public class Tablero {
             System.out.println("No hay tareas registradas.");
             return;
         }
-        for (Tarea t : tareas) {
-            System.out.println(t.toString());
-        }
+        tareas.forEach(System.out::println);
     }
 
     public int getIdTablero() { return idTablero; }

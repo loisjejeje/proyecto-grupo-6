@@ -6,13 +6,12 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+
+/** Ventana de reportes: tareas por estado, progreso y tareas no terminadas. */
 public class InterfazReportes extends JFrame {
 
     private final Proyecto proyecto;
@@ -84,6 +83,7 @@ public class InterfazReportes extends JFrame {
         actualizar();
     }
 
+    /** Recalcula contadores, barra y texto del reporte. */
     public void actualizar() {
         List<Tarea> tareas = proyecto.getTableroPrincipal().getTareas();
         int pendientes = 0, enProceso = 0, terminadas = 0;
@@ -106,25 +106,14 @@ public class InterfazReportes extends JFrame {
         barra.setValue(porcentaje);
         barra.setString(porcentaje + " % terminado");
 
-        StringBuilder texto = new StringBuilder(capturarReporte(total, terminadas));
+        StringBuilder texto = new StringBuilder(gestor.textoReporteAvance(proyecto.getNombre(), total, terminadas));
         texto.append("\n=== TAREAS NO TERMINADAS ===\n");
         texto.append(listarPendientes(tareas));
         area.setText(texto.toString());
         area.setCaretPosition(0);
     }
 
-    private String capturarReporte(int total, int terminadas) {
-        PrintStream original = System.out;
-        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-        try {
-            System.setOut(new PrintStream(buffer, true, StandardCharsets.UTF_8));
-            gestor.generarReporteAvance(proyecto.getNombre(), total, terminadas);
-        } finally {
-            System.setOut(original);
-        }
-        return buffer.toString(StandardCharsets.UTF_8);
-    }
-
+    // Tareas no terminadas, ordenadas por fecha; marca vencidas o por vencer (2 dias)
     private String listarPendientes(List<Tarea> tareas) {
         List<Tarea> noTerminadas = new ArrayList<>();
         for (Tarea t : tareas) {
