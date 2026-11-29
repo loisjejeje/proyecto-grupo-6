@@ -4,7 +4,6 @@ import clases.Tarea;
 import javax.swing.*;
 import java.awt.*;
 
-/** Tablero Kanban: una columna por estado; permite crear, editar, eliminar y mover tareas. */
 public class InterfazTablero extends JFrame {
 
     public static final String[] ESTADOS = Tarea.ESTADOS_VALIDOS.toArray(new String[0]);
@@ -119,7 +118,6 @@ public class InterfazTablero extends JFrame {
         return -1;
     }
 
-    // Vuelve a llenar las columnas segun el estado de cada tarea
     private void refrescar() {
         for (DefaultListModel<Tarea> m : modelos) {
             m.clear();
@@ -183,7 +181,6 @@ public class InterfazTablero extends JFrame {
         }
     }
 
-    // direccion: -1 = columna anterior, 1 = siguiente
     private void moverTarea(int direccion) {
         Tarea t = tareaSeleccionada();
         if (t == null) return;
