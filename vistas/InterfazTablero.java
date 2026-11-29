@@ -3,204 +3,170 @@ import clases.Tarea;
 
 import javax.swing.*;
 import java.awt.*;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 
-/** Tablero Kanban: una columna por estado; permite crear, editar, eliminar y mover tareas. */
-public class InterfazTablero extends JFrame {
+/** Dialogo para crear o editar una tarea, con validacion de titulo y fechas. */
+public class InterfazTareas extends JDialog {
 
-    public static final String[] ESTADOS = Tarea.ESTADOS_VALIDOS.toArray(new String[0]);
+    public static final int MAX_TITULO = 50;
+    private static final String[] PRIORIDADES = {"Alta", "Media", "Baja"};
+    private static final DateTimeFormatter FORMATO_FECHA =
+            DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
 
     private final Proyecto proyecto;
-    private final DefaultListModel<Tarea>[] modelos;
-    private final JList<Tarea>[] listas;
-    private final JLabel lblDetalle = new JLabel(" ");
+    private final Tarea existente;
+    private boolean guardado = false;
 
-    @SuppressWarnings("unchecked")
-    public InterfazTablero(Proyecto proyecto) {
+    private JTextField txtTitulo;
+    private JTextField txtInicio;
+    private JTextField txtVencimiento;
+    private JComboBox<String> cmbPrioridad;
+    private JComboBox<String> cmbEstado;
+    private JTextArea txtDescripcion;
+
+    public InterfazTareas(JFrame padre, Proyecto proyecto, Tarea existente) {
+        super(padre, existente == null ? "Nueva tarea" : "Editar tarea", true);
         this.proyecto = proyecto;
+        this.existente = existente;
 
-        setTitle("Tablero de tareas - " + proyecto.getNombre());
-        setSize(900, 540);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setLocationRelativeTo(null);
+        setSize(460, 470);
+        setLocationRelativeTo(padre);
+        setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 
-        modelos = new DefaultListModel[ESTADOS.length];
-        listas = new JList[ESTADOS.length];
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
-        JPanel columnas = new JPanel(new GridLayout(1, ESTADOS.length, 10, 10));
-        columnas.setBorder(BorderFactory.createEmptyBorder(15, 15, 5, 15));
+        txtTitulo = new JTextField();
+        txtInicio = new JTextField(LocalDate.now().format(FORMATO_FECHA));
+        txtVencimiento = new JTextField();
+        cmbPrioridad = new JComboBox<>(PRIORIDADES);
+        cmbPrioridad.setSelectedItem("Media");
+        cmbEstado = new JComboBox<>(InterfazTablero.ESTADOS);
 
-        for (int i = 0; i < ESTADOS.length; i++) {
-            final int indice = i;
-            modelos[i] = new DefaultListModel<>();
-            listas[i] = new JList<>(modelos[i]);
-            listas[i].setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-            listas[i].setCellRenderer(new DefaultListCellRenderer() {
-                @Override
-                public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-                                                              boolean isSelected, boolean cellHasFocus) {
-                    super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-                    if (value instanceof Tarea) {
-                        Tarea t = (Tarea) value;
-                        setText("#" + t.getIdTarea() + "  " + t.getTitulo() + "  [" + t.getPrioridad() + "]");
-                    }
-                    return this;
-                }
-            });
+        JPanel campos = new JPanel(new GridLayout(5, 2, 10, 8));
+        campos.add(new JLabel("Titulo:"));
+        campos.add(txtTitulo);
+        campos.add(new JLabel("Inicio (dd/mm/aaaa):"));
+        campos.add(txtInicio);
+        campos.add(new JLabel("Vence (dd/mm/aaaa):"));
+        campos.add(txtVencimiento);
+        campos.add(new JLabel("Prioridad:"));
+        campos.add(cmbPrioridad);
+        campos.add(new JLabel("Estado:"));
+        campos.add(cmbEstado);
 
-            listas[i].addListSelectionListener(e -> {
-                if (!e.getValueIsAdjusting() && !listas[indice].isSelectionEmpty()) {
-                    for (int j = 0; j < listas.length; j++) {
-                        if (j != indice) listas[j].clearSelection();
-                    }
-                    mostrarDetalle(listas[indice].getSelectedValue());
-                }
-            });
+        txtDescripcion = new JTextArea(4, 20);
+        txtDescripcion.setLineWrap(true);
+        txtDescripcion.setWrapStyleWord(true);
+        JScrollPane scroll = new JScrollPane(txtDescripcion);
+        scroll.setBorder(BorderFactory.createTitledBorder("Descripcion"));
 
-            JScrollPane scroll = new JScrollPane(listas[i]);
-            scroll.setBorder(BorderFactory.createTitledBorder(ESTADOS[i]));
-            columnas.add(scroll);
+        JButton btnGuardar = new JButton("Guardar");
+        JButton btnCancelar = new JButton("Cancelar");
+        btnGuardar.addActionListener(e -> guardar());
+        btnCancelar.addActionListener(e -> dispose());
+
+        JPanel botones = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        botones.add(btnCancelar);
+        botones.add(btnGuardar);
+
+        panel.add(campos, BorderLayout.NORTH);
+        panel.add(scroll, BorderLayout.CENTER);
+        panel.add(botones, BorderLayout.SOUTH);
+        add(panel);
+
+        if (existente == null) {
+            cmbEstado.setSelectedItem("Pendiente");
+            cmbEstado.setEnabled(false);
+        } else {
+            txtTitulo.setText(existente.getTitulo());
+            txtInicio.setText(existente.getFechaInicio());
+            txtVencimiento.setText(existente.getFechaVencimiento());
+            cmbPrioridad.setSelectedItem(existente.getPrioridad());
+            cmbEstado.setSelectedItem(existente.getEstado());
+            txtDescripcion.setText(existente.getDescripcion());
         }
-
-        JButton btnNueva = new JButton("Nueva tarea");
-        JButton btnEditar = new JButton("Editar");
-        JButton btnEliminar = new JButton("Eliminar");
-        JButton btnIzq = new JButton("< Mover");
-        JButton btnDer = new JButton("Mover >");
-
-        btnNueva.addActionListener(e -> nuevaTarea());
-        btnEditar.addActionListener(e -> editarTarea());
-        btnEliminar.addActionListener(e -> eliminarTarea());
-        btnIzq.addActionListener(e -> moverTarea(-1));
-        btnDer.addActionListener(e -> moverTarea(1));
-
-        JPanel botones = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 5));
-        botones.add(btnNueva);
-        botones.add(btnEditar);
-        botones.add(btnEliminar);
-        botones.add(btnIzq);
-        botones.add(btnDer);
-
-        lblDetalle.setBorder(BorderFactory.createEmptyBorder(0, 20, 0, 20));
-
-        JPanel sur = new JPanel(new BorderLayout());
-        sur.add(lblDetalle, BorderLayout.NORTH);
-        sur.add(botones, BorderLayout.CENTER);
-
-        add(columnas, BorderLayout.CENTER);
-        add(sur, BorderLayout.SOUTH);
-
-        refrescar();
     }
 
-    /** Proyecto de ejemplo con 4 tareas. */
-    public static Proyecto crearProyectoDemo() {
-        Proyecto p = new Proyecto(1, "Proyecto Grupo 6", "Sistema de gestion de tareas",
-                "13/11/2026", "21/11/2026");
-
-        Tarea t1 = p.crearTarea("Disenar interfaz de login", "Pantalla de inicio de sesion",
-                "13/11/2026", "16/11/2026", "Alta");
-        t1.cambiarEstado("Terminada");
-
-        Tarea t2 = p.crearTarea("Crear vista del tablero", "Tres columnas con tareas",
-                "14/11/2026", "20/11/2026", "Alta");
-        t2.cambiarEstado("En Proceso");
-
-        p.crearTarea("Escribir pruebas manuales", "Llenar el Anexo C",
-                "15/11/2026", "20/11/2026", "Media");
-        p.crearTarea("Redactar informe del Hito 3", "Compilar secciones del grupo",
-                "18/11/2026", "21/11/2026", "Media");
-        return p;
-    }
-
-    private int indiceEstado(String estado) {
-        for (int i = 0; i < ESTADOS.length; i++) {
-            if (ESTADOS[i].equals(estado)) return i;
+    public static String validarTitulo(String titulo) {
+        if (titulo == null || titulo.trim().isEmpty()) {
+            return "El título es obligatorio";
         }
-        return -1;
-    }
-
-    // Vuelve a llenar las columnas segun el estado de cada tarea
-    private void refrescar() {
-        for (DefaultListModel<Tarea> m : modelos) {
-            m.clear();
+        if (titulo.trim().length() > MAX_TITULO) {
+            return "El título supera el límite de " + MAX_TITULO + " caracteres";
         }
-        for (Tarea t : proyecto.getTableroPrincipal().getTareas()) {
-            int col = indiceEstado(t.getEstado());
-            if (col >= 0) modelos[col].addElement(t);
+        if (!titulo.trim().matches("[\\p{L}0-9 .,_\\-]+")) {
+            return "El título contiene caracteres no permitidos (solo letras, números, espacios y . , _ -)";
         }
-        lblDetalle.setText(" ");
-    }
-
-    private void mostrarDetalle(Tarea t) {
-        lblDetalle.setText("Descripcion: " + t.getDescripcion()
-                + "   |   Inicio: " + t.getFechaInicio()
-                + "   |   Vence: " + t.getFechaVencimiento()
-                + "   |   Prioridad: " + t.getPrioridad());
-    }
-
-    private Tarea tareaSeleccionada() {
-        for (JList<Tarea> lista : listas) {
-            if (!lista.isSelectionEmpty()) return lista.getSelectedValue();
-        }
-        JOptionPane.showMessageDialog(this, "Selecciona una tarea primero",
-                "Aviso", JOptionPane.WARNING_MESSAGE);
         return null;
     }
 
-    private void seleccionar(Tarea t) {
-        int col = indiceEstado(t.getEstado());
-        if (col >= 0) listas[col].setSelectedValue(t, true);
+    public static String validarFechas(String inicio, String vencimiento) {
+        LocalDate fechaInicio = parsearFecha(inicio);
+        if (fechaInicio == null) {
+            return "La fecha de inicio debe ser una fecha valida con formato dd/mm/aaaa";
+        }
+        LocalDate fechaVence = parsearFecha(vencimiento);
+        if (fechaVence == null) {
+            return "La fecha de vencimiento debe ser una fecha valida con formato dd/mm/aaaa";
+        }
+        if (fechaVence.isBefore(fechaInicio)) {
+            return "La fecha de vencimiento no puede ser anterior a la de inicio";
+        }
+        return null;
     }
 
-    private void nuevaTarea() {
-        InterfazTareas dialogo = new InterfazTareas(this, proyecto, null);
-        dialogo.setVisible(true);
-        if (dialogo.fueGuardado()) {
-            refrescar();
+    /** Convierte dd/MM/aaaa a fecha; devuelve null si es invalida (ej. 31/02). */
+    public static LocalDate parsearFecha(String texto) {
+        if (texto == null) return null;
+        try {
+            return LocalDate.parse(texto.trim(), FORMATO_FECHA);
+        } catch (DateTimeParseException e) {
+            return null;
         }
     }
 
-    private void editarTarea() {
-        Tarea t = tareaSeleccionada();
-        if (t == null) return;
-        InterfazTareas dialogo = new InterfazTareas(this, proyecto, t);
-        dialogo.setVisible(true);
-        if (dialogo.fueGuardado()) {
-            refrescar();
-            seleccionar(t);
-        }
-    }
+    private void guardar() {
+        String titulo = txtTitulo.getText().trim();
+        String inicio = txtInicio.getText().trim();
+        String vence = txtVencimiento.getText().trim();
+        String descripcion = txtDescripcion.getText().trim();
+        String prioridad = (String) cmbPrioridad.getSelectedItem();
+        String estado = (String) cmbEstado.getSelectedItem();
 
-    private void eliminarTarea() {
-        Tarea t = tareaSeleccionada();
-        if (t == null) return;
-        int opcion = JOptionPane.showConfirmDialog(this,
-                "Eliminar la tarea \"" + t.getTitulo() + "\"?",
-                "Confirmar", JOptionPane.YES_NO_OPTION);
-        if (opcion == JOptionPane.YES_OPTION) {
-            proyecto.getTableroPrincipal().eliminarTarea(t.getIdTarea());
-            refrescar();
+        String error = validarTitulo(titulo);
+        if (error == null) {
+            error = validarFechas(inicio, vence);
         }
-    }
-
-    // direccion: -1 = columna anterior, 1 = siguiente
-    private void moverTarea(int direccion) {
-        Tarea t = tareaSeleccionada();
-        if (t == null) return;
-        int destino = indiceEstado(t.getEstado()) + direccion;
-        if (destino < 0 || destino >= ESTADOS.length) {
-            JOptionPane.showMessageDialog(this, "La tarea no se puede mover mas en esa direccion",
-                    "Aviso", JOptionPane.INFORMATION_MESSAGE);
+        if (error != null) {
+            JOptionPane.showMessageDialog(this, error, "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
-        t.cambiarEstado(ESTADOS[destino]);
-        refrescar();
-        seleccionar(t);
+
+        try {
+            if (existente == null) {
+                proyecto.crearTarea(titulo, descripcion, inicio, vence, prioridad);
+            } else {
+                existente.setTitulo(titulo);
+                existente.setDescripcion(descripcion);
+                existente.setFechaInicio(inicio);
+                existente.setFechaVencimiento(vence);
+                existente.setPrioridad(prioridad);
+                existente.cambiarEstado(estado);
+            }
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        guardado = true;
+        dispose();
     }
 
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            new InterfazTablero(crearProyectoDemo()).setVisible(true);
-        });
+    public boolean fueGuardado() {
+        return guardado;
     }
 }
