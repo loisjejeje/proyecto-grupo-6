@@ -2,14 +2,13 @@ package clases;
 
 import java.util.List;
 
-/** Miembro del equipo con credenciales y rol. */
 public class Usuario {
     private static final List<String> ROLES_VALIDOS = List.of("Administrador", "Lider", "Miembro");
 
     private final int idUsuario;
     private String nombre;
     private String correo;
-    private final String password; // OJO: en texto plano; usar hash si se conecta a una BD real
+    private final String password;
     private String rol;
 
     public Usuario(int idUsuario, String nombre, String correo, String password, String rol) {
@@ -44,7 +43,6 @@ public class Usuario {
     }
 
     public void setCorreo(String correo) {
-        // formato basico: algo@dominio.ext
         if (correo == null || !correo.trim().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
             throw new IllegalArgumentException("Correo electronico no valido.");
         }
