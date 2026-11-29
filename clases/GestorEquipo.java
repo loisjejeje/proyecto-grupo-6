@@ -3,12 +3,10 @@ package clases;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Administra los usuarios del equipo y los comentarios de las tareas. */
 public class GestorEquipo {
     private final List<Usuario> usuarios = new ArrayList<>();
     private final List<Comentario> comentarios = new ArrayList<>();
 
-    /** Registra un usuario; el correo no puede repetirse. */
     public void registrarUsuario(Usuario usuario) {
         if (usuario == null) return;
         if (buscarUsuarioPorCorreo(usuario.getCorreo()) != null) {
